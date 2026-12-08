@@ -1,0 +1,866 @@
+// Add a language by extending LOCALES, LOCALE_META, and DICTS.
+// Every catalog must satisfy Dict, so a missing string fails typecheck.
+
+export const LOCALES = ["en", "cs"] as const;
+export type Locale = (typeof LOCALES)[number];
+
+export const LOCALE_META: Record<Locale, { htmlLang: string; nativeName: string; intl: string }> = {
+  en: { htmlLang: "en", nativeName: "English", intl: "en-US" },
+  cs: { htmlLang: "cs", nativeName: "Čeština", intl: "cs-CZ" },
+};
+
+type BotCopy = { name: string; role: string; brief: string };
+
+type ShopCopy = {
+  name: string;
+  description: string;
+  title: string;
+  placeholder: string;
+  add: string;
+  empty: string;
+  remove: string;
+};
+
+type HabitCopy = {
+  name: string;
+  description: string;
+  title: string;
+  lead: string;
+  placeholder: string;
+  add: string;
+  remove: string;
+  days: [string, string, string, string, string, string, string];
+};
+
+type FocusCopy = {
+  name: string;
+  description: string;
+  title: string;
+  start: string;
+  pause: string;
+  reset: string;
+};
+
+export type Dict = {
+  nav: { main: string; chat: string; bots: string; apps: string; pocket: string; settings: string };
+  notice: { back: string; close: string };
+  defaults: { note: string; customRole: string; agentRole: string };
+  chat: {
+    team: string;
+    list: string;
+    new: string;
+    empty: string;
+    delete: string;
+    deleteChat: string;
+    closeList: string;
+    freeHere: string;
+    free: string;
+    tagline: string;
+    thinking: string;
+    message: string;
+    stop: string;
+    send: string;
+    yesterday: string;
+    suggestions: { ada: string[]; milo: string[]; nora: string[]; leos: string[]; team: string[]; kapsa: string[] };
+  };
+  bots: {
+    title: string;
+    new: string;
+    intro: string;
+    name: string;
+    role: string;
+    rolePlaceholder: string;
+    voice: string;
+    cancel: string;
+    create: string;
+    together: string;
+    team: string;
+    teamBody: string;
+    continue: string;
+    open: string;
+    delete: string;
+    ada: BotCopy;
+    milo: BotCopy;
+    nora: BotCopy;
+    leos: BotCopy;
+  };
+  apps: {
+    title: string;
+    intro: string;
+    empty: string;
+    pinned: string;
+    sample: string;
+    fromChat: string;
+    restore: string;
+    back: string;
+    unpin: string;
+    pin: string;
+    delete: string;
+  };
+  pocket: {
+    title: string;
+    iosLead: string;
+    otherLead: string;
+    reminders: string;
+    notes: string;
+    calendar: string;
+    siri: string;
+    auto: string;
+    caps: string;
+    reminder: string;
+    reminderPlaceholder: string;
+    when: string;
+    whenPlaceholder: string;
+    add: string;
+    noReminder: string;
+    delete: string;
+    noteTitle: string;
+    noteTitlePlaceholder: string;
+    noteBody: string;
+    noteBodyPlaceholder: string;
+    save: string;
+    noNote: string;
+    event: string;
+    eventPlaceholder: string;
+    day: string;
+    time: string;
+    noEvent: string;
+    capsLead: string;
+    capReminders: string;
+    capRemindersHint: string;
+    capNotes: string;
+    capNotesHint: string;
+    capCalendar: string;
+    capCalendarHint: string;
+    capApps: string;
+    capAppsHint: string;
+    reset: string;
+  };
+  siri: {
+    iosLead: string;
+    otherLead: string;
+    sentence: string;
+    placeholder: string;
+    run: string;
+    trials: string[];
+    notify: string;
+    notifyOn: string;
+    notifyOff: string;
+    notifyAria: string;
+    morning: string;
+    morningHint: string;
+    morningAria: string;
+    calendar: string;
+    recipes: { id: string; title: string; steps: string; query: string }[];
+    copied: string;
+    copy: string;
+    empty: string;
+    noNotify: string;
+    iosNotify: string;
+    blockedNotify: string;
+    copyBlocked: string;
+    calendarEmpty: string;
+    calendarIos: string;
+    calendarFile: string;
+  };
+  settings: { title: string; back: string; language: string; hint: string };
+  launch: {
+    done: string;
+    remindersOff: string;
+    reminder: string;
+    notesOff: string;
+    note: string;
+    calendarOff: string;
+    event: string;
+    sent: string;
+    appMissing: string;
+    opened: string;
+    unknown: string;
+    morningTitle: string;
+    morning: string;
+  };
+  day: { reminders: string; noReminders: string; today: string; noEvents: string };
+  context: {
+    reminders: string;
+    notes: string;
+    events: string;
+    apps: string;
+    none: string;
+    noDate: string;
+    off: string;
+    allOn: string;
+    freePhrases: string;
+    capReminders: string;
+    capNotes: string;
+    capCalendar: string;
+    capApps: string;
+  };
+  effects: {
+    remindersOff: string;
+    reminderMissing: string;
+    reminderSaved: string;
+    reminderMissingMatch: string;
+    reminderDone: string;
+    notesOff: string;
+    noteEmpty: string;
+    noteSaved: string;
+    calendarOff: string;
+    eventMissing: string;
+    eventSaved: string;
+    appsOff: string;
+    htmlEmpty: string;
+    htmlExternal: string;
+    appSaved: string;
+    appMadeInChat: string;
+    miniAppName: string;
+    unknownTool: string;
+  };
+  agent: {
+    youAre: string;
+    team: string;
+    reply: string;
+    saved: string;
+    emptyPocket: string;
+    appWhere: string;
+    needKey: string;
+    offline: string;
+    invalid: string;
+    rate: string;
+    modelStatus: string;
+    modelSilent: string;
+    done: string;
+    chatFailed: string;
+    steps: { reminder: string; done: string; note: string; event: string; app: string };
+  };
+  tools: {
+    createReminder: { description: string; when: string };
+    completeReminder: { description: string };
+    createNote: { description: string };
+    createEvent: { description: string; date: string; time: string };
+    buildMiniApp: { description: string; html: string };
+  };
+  samples: { shop: ShopCopy; habits: HabitCopy; focus: FocusCopy };
+  errors: { title: string; unknown: string };
+};
+
+const en: Dict = {
+  nav: { main: "Main", chat: "Chat", bots: "Bots", apps: "Apps", pocket: "Pocket", settings: "Settings" },
+  notice: { back: "Back to Shortcuts", close: "Close" },
+  defaults: { note: "Note", customRole: "Custom", agentRole: "Agent" },
+  chat: {
+    team: "Team",
+    list: "Chats",
+    new: "New",
+    empty: "None yet. Write the first sentence.",
+    delete: "Delete",
+    deleteChat: "Delete chat",
+    closeList: "Close list",
+    freeHere: "Free, in this browser",
+    free: "free",
+    tagline: "A personal agent. No credits, subscription, or API key of your own.",
+    thinking: "Thinking…",
+    message: "Message",
+    stop: "Stop",
+    send: "Send",
+    yesterday: "yesterday {time}",
+    suggestions: {
+      ada: ["Summarize the difference between a savings account and a term deposit."],
+      milo: ["Split 18,000 CZK: rent 11,000, food, and the rest."],
+      nora: ["A weekend in Vienna by train from Brno, no expensive hotels."],
+      leos: ["Make a mini-app: a counter for coffee spending."],
+      team: ["Plan a cheap week: work, food, and one trip."],
+      kapsa: [
+        "Remind me tomorrow morning to buy milk.",
+        "Make a mini-app with a weekly budget.",
+        "Plan a quiet weekend in Brno.",
+        "What do I have in the pocket right now?",
+      ],
+    },
+  },
+  bots: {
+    title: "Bots",
+    new: "New bot",
+    intro: "A role of your own. The chat with it stays in this browser.",
+    name: "Name",
+    role: "Role",
+    rolePlaceholder: "Cook, for example",
+    voice: "How they should talk",
+    cancel: "Cancel",
+    create: "Create",
+    together: "Together",
+    team: "Team",
+    teamBody: "One room. Kapsa brings in Ada, Milo, Nora, and Leoš when they fit.",
+    continue: "Continue",
+    open: "Open",
+    delete: "Delete",
+    ada: {
+      name: "Ada",
+      role: "Research",
+      brief: "You summarize, separate fact from guess, and leave one next question. You don't write essays.",
+    },
+    milo: {
+      name: "Milo",
+      role: "Budget",
+      brief: "You calculate with the numbers the user gave. When a price is missing, you say so and don't invent it.",
+    },
+    nora: {
+      name: "Nora",
+      role: "Trips",
+      brief: "You plan day by day, with time to get there and one cheaper option. No brochure talk.",
+    },
+    leos: {
+      name: "Leoš",
+      role: "Making",
+      brief: "You build small mini-apps. The finished document goes into the build_mini_app tool, not as a wall of code in the chat.",
+    },
+  },
+  apps: {
+    title: "Apps",
+    intro: "The samples work right away. Make another with a sentence in chat, for example “make a mini-app for a budget”.",
+    empty: "No apps.",
+    pinned: "Pinned",
+    sample: "Sample",
+    fromChat: "From chat",
+    restore: "Restore samples",
+    back: "Back",
+    unpin: "Unpin",
+    pin: "Pin",
+    delete: "Delete",
+  },
+  pocket: {
+    title: "Pocket",
+    iosLead: "Siri talks to this through Shortcuts. The data stays here.",
+    otherLead: "Everything here stays in this browser.",
+    reminders: "Reminders",
+    notes: "Notes",
+    calendar: "Calendar",
+    siri: "Siri",
+    auto: "Auto",
+    caps: "Capabilities",
+    reminder: "Reminder",
+    reminderPlaceholder: "Call the dentist",
+    when: "When",
+    whenPlaceholder: "Friday 10:00",
+    add: "Add",
+    noReminder: "No reminders.",
+    delete: "Delete",
+    noteTitle: "Title",
+    noteTitlePlaceholder: "Weekend shopping",
+    noteBody: "Text",
+    noteBodyPlaceholder: "bread and butter",
+    save: "Save",
+    noNote: "No notes.",
+    event: "Event",
+    eventPlaceholder: "Train to Brno",
+    day: "Day",
+    time: "Time",
+    noEvent: "No events.",
+    capsLead: "Everything stays in this browser. The agent skips a capability that is off.",
+    capReminders: "Reminders",
+    capRemindersHint: "The agent may save and check off reminders.",
+    capNotes: "Notes",
+    capNotesHint: "The agent may save notes.",
+    capCalendar: "Calendar",
+    capCalendarHint: "The agent may add events.",
+    capApps: "Mini-apps",
+    capAppsHint: "The agent may assemble a small HTML app.",
+    reset: "Delete local data",
+  },
+  siri: {
+    iosLead: "Kapsa does not register with Siri directly. Shortcuts opens the sentence here, and Kapsa handles it for free, with no account.",
+    otherLead: "Sentences run right here. Siri is on the iOS version and talks to this through Shortcuts.",
+    sentence: "Sentence",
+    placeholder: "Remind me about milk",
+    run: "Run sentence",
+    trials: [
+      "Remind me tomorrow at 9 to buy milk",
+      "Note: dinner ideas",
+      "Event tomorrow 18:00 dinner",
+      "What do I have today",
+      "Open shopping",
+    ],
+    notify: "Reminder notifications",
+    notifyOn: "Allowed",
+    notifyOff: "While Kapsa is open",
+    notifyAria: "Notifications",
+    morning: "Morning overview",
+    morningHint: "Between 6 and 11, once a day.",
+    morningAria: "Morning overview",
+    calendar: "Add to Apple Calendar",
+    recipes: [
+      {
+        id: "phrase",
+        title: "A sentence for Siri",
+        steps: "Shortcuts: Dictate Text, then Open URLs. After text=, insert the Dictated Text variable. Name the shortcut Kapsa and add it to Siri.",
+        query: "action=phrase&text=",
+      },
+      {
+        id: "remind",
+        title: "Reminder only",
+        steps: "Same steps. Siri dictates just the reminder text. You can add the time with the when parameter.",
+        query: "action=remind&text=",
+      },
+      {
+        id: "overview",
+        title: "Morning overview",
+        steps: "Shortcuts → Automation → Time of Day → Open URLs. Kapsa shows what is waiting today.",
+        query: "action=overview",
+      },
+    ],
+    copied: "Copied",
+    copy: "Copy link",
+    empty: "No sentence yet.",
+    noNotify: "This browser can't show notifications.",
+    iosNotify: "iPhone shows notifications once Kapsa is on the Home Screen and allowed.",
+    blockedNotify: "Notifications are blocked.",
+    copyBlocked: "The browser blocked copying. The link is under the recipe.",
+    calendarEmpty: "Nothing to put on the calendar yet. Add a time first.",
+    calendarIos: "Open the file and tap Add All. Siri then knows the times from Calendar.",
+    calendarFile: "kapsa.ics has been downloaded.",
+  },
+  settings: {
+    title: "Settings",
+    back: "Back",
+    language: "Language",
+    hint: "Kapsa uses this language for the interface and for replies. Commands still work in English and Czech.",
+  },
+  launch: {
+    done: "Done.",
+    remindersOff: "Reminders are off.",
+    reminder: "Reminder: {title}",
+    notesOff: "Notes are off.",
+    note: "Note: {title}",
+    calendarOff: "Calendar is off.",
+    event: "Event: {title}",
+    sent: "Sent to the chat.",
+    appMissing: "That app is not here.",
+    opened: "Opened: {name}",
+    unknown: "I don't understand that. Try: Remind me tomorrow at 9 to buy milk.",
+    morningTitle: "Morning brief",
+    morning: "Morning. {summary}",
+  },
+  day: {
+    reminders: "Reminders: {items}.",
+    noReminders: "No open reminders.",
+    today: "Today: {items}.",
+    noEvents: "Nothing scheduled today.",
+  },
+  context: {
+    reminders: "Reminders:",
+    notes: "Notes:",
+    events: "Events:",
+    apps: "Mini-apps:",
+    none: "none",
+    noDate: "no date",
+    off: "Off: {items}.",
+    allOn: "Every local capability is on.",
+    freePhrases: "Free phrases: remind, note, event, overview, open shopping. On iOS, Siri connects through Shortcuts.",
+    capReminders: "reminders",
+    capNotes: "notes",
+    capCalendar: "calendar",
+    capApps: "mini-apps",
+  },
+  effects: {
+    remindersOff: "Reminders are off.",
+    reminderMissing: "The reminder needs text.",
+    reminderSaved: "Saved reminder: {title}{extra}.",
+    reminderMissingMatch: "That reminder isn't in the pocket.",
+    reminderDone: "Done: {title}.",
+    notesOff: "Notes are off.",
+    noteEmpty: "The note is empty.",
+    noteSaved: "Saved note: {title}.",
+    calendarOff: "Calendar is off.",
+    eventMissing: "The event needs a title.",
+    eventSaved: "Saved event: {title}{extra}.",
+    appsOff: "Mini-apps are off.",
+    htmlEmpty: "The mini-app HTML is empty.",
+    htmlExternal: "A mini-app can't link out to the web.",
+    appSaved: "{name} is in Apps.",
+    appMadeInChat: "Created in the chat.",
+    miniAppName: "Mini-app",
+    unknownTool: "Unknown tool.",
+  },
+  agent: {
+    youAre: "You are {name}, role {role}.",
+    team: "Team:",
+    reply: "Reply in English, and keep it short. Don't claim you saved anything unless you used a tool. Don't mention credits or subscriptions.",
+    saved: "Saved.",
+    emptyPocket: "The pocket is empty.",
+    appWhere: "{name} is in the Apps tab. From Siri, “Open {open}” opens it.",
+    needKey: "I can build a new mini-app when the server has XAI_API_KEY. Shopping, Habits, and Focus are already in Apps.",
+    offline: "Without a model on the server I can file sentences into the pocket: remind, note, event, what do I have today. A longer chat runs when the deployment has XAI_API_KEY.",
+    invalid: "Invalid request.",
+    rate: "Too many requests. Try again in a moment.",
+    modelStatus: "The model did not answer ({status}). {detail}",
+    modelSilent: "The model did not respond.",
+    done: "Done.",
+    chatFailed: "The chat didn't go through.",
+    steps: { reminder: "Reminder", done: "Done", note: "Note", event: "Event", app: "Mini-app" },
+  },
+  tools: {
+    createReminder: {
+      description: "Saves a reminder into the local pocket in this browser.",
+      when: "When, in plain language. For example tomorrow 9:00.",
+    },
+    completeReminder: { description: "Marks a reminder done." },
+    createNote: { description: "Saves a note into the local pocket." },
+    createEvent: {
+      description: "Saves an event into the local calendar.",
+      date: "YYYY-MM-DD",
+      time: "HH:MM",
+    },
+    buildMiniApp: {
+      description:
+        "Saves one small self-contained HTML app. No external URLs. Persistent data only through window.kapsa.save(key, value) and window.kapsa.load(key), which the host adds.",
+      html: "A full HTML document, ideally under 5000 characters.",
+    },
+  },
+  samples: {
+    shop: {
+      name: "Shopping",
+      description: "A list that stays in this browser.",
+      title: "Shopping",
+      placeholder: "Add an item",
+      add: "Add",
+      empty: "Nothing here.",
+      remove: "Delete",
+    },
+    habits: {
+      name: "Habits",
+      description: "A weekly grid. No account.",
+      title: "Habits",
+      lead: "Seven days. Nothing leaves this browser.",
+      placeholder: "A glass of water, for example",
+      add: "Add",
+      remove: "Delete",
+      days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    },
+    focus: {
+      name: "Focus",
+      description: "Twenty-five quiet minutes.",
+      title: "Focus",
+      start: "Start",
+      pause: "Pause",
+      reset: "Reset",
+    },
+  },
+  errors: { title: "Kapsa stopped", unknown: "Unknown error" },
+};
+
+const cs: Dict = {
+  nav: { main: "Hlavní", chat: "Rozhovor", bots: "Boti", apps: "Aplikace", pocket: "Kapsa", settings: "Nastavení" },
+  notice: { back: "Zpět do Zkratek", close: "Zavřít" },
+  defaults: { note: "Poznámka", customRole: "Vlastní", agentRole: "Agent" },
+  chat: {
+    team: "Tým",
+    list: "Rozhovory",
+    new: "Nový",
+    empty: "Zatím žádný. Napiš první větu.",
+    delete: "Smazat",
+    deleteChat: "Smazat rozhovor",
+    closeList: "Zavřít seznam",
+    freeHere: "Zdarma, v tomto prohlížeči",
+    free: "zdarma",
+    tagline: "Osobní agent. Bez kreditů, předplatného i vlastního API klíče.",
+    thinking: "Přemýšlím…",
+    message: "Zpráva",
+    stop: "Stop",
+    send: "Poslat",
+    yesterday: "včera {time}",
+    suggestions: {
+      ada: ["Shrň rozdíl mezi spořicím účtem a termínovaným vkladem."],
+      milo: ["Rozpočítej 18 000 Kč: nájem 11 000, jídlo a zbytek."],
+      nora: ["Víkend ve Vídni vlakem z Brna, bez drahých hotelů."],
+      leos: ["Udělej miniaplikaci: počítadlo výdajů na kávu."],
+      team: ["Naplánujte levný týden: práce, jídlo a jeden výlet."],
+      kapsa: [
+        "Připomeň mi zítra ráno koupit mléko.",
+        "Udělej miniaplikaci s týdenním rozpočtem.",
+        "Naplánuj tichý víkend v Brně.",
+        "Co mám teď v kapse?",
+      ],
+    },
+  },
+  bots: {
+    title: "Boti",
+    new: "Nový bot",
+    intro: "Vlastní role. Rozhovor s ním zůstane v tomto prohlížeči.",
+    name: "Jméno",
+    role: "Role",
+    rolePlaceholder: "Třeba kuchař",
+    voice: "Jak má mluvit",
+    cancel: "Zrušit",
+    create: "Vytvořit",
+    together: "Společně",
+    team: "Tým",
+    teamBody: "Jedna místnost. Kapsa bere hlasy Ady, Mila, Nory a Leoše, když se hodí.",
+    continue: "Pokračovat",
+    open: "Otevřít",
+    delete: "Smazat",
+    ada: {
+      name: "Ada",
+      role: "Výzkum",
+      brief: "Shrnuješ, odděluješ fakt od dohadu a na konci necháš jednu další otázku. Nepíšeš eseje.",
+    },
+    milo: {
+      name: "Milo",
+      role: "Rozpočet",
+      brief: "Počítáš s čísly, která uživatel uvedl. Když cena chybí, řekneš to a nehádáš ji.",
+    },
+    nora: {
+      name: "Nora",
+      role: "Cesty",
+      brief: "Skládáš den po dni, s časem na přesun a jednou levnější variantou. Bez katalogových řečí.",
+    },
+    leos: {
+      name: "Leoš",
+      role: "Tvorba",
+      brief: "Stavíš malé miniaplikace. Hotový dokument patří do nástroje build_mini_app, ne jako zeď kódu do chatu.",
+    },
+  },
+  apps: {
+    title: "Aplikace",
+    intro: "Ukázky fungují hned. Novou vyrobíš větou v rozhovoru, třeba „udělej miniaplikaci na rozpočet“.",
+    empty: "Žádná aplikace.",
+    pinned: "Připnutá",
+    sample: "Ukázka",
+    fromChat: "Z rozhovoru",
+    restore: "Obnovit ukázky",
+    back: "Zpět",
+    unpin: "Odepnout",
+    pin: "Připnout",
+    delete: "Smazat",
+  },
+  pocket: {
+    title: "Kapsa",
+    iosLead: "Siri sem mluví přes Zkratky. Data zůstávají tady.",
+    otherLead: "Všechno tady zůstává v tomto prohlížeči.",
+    reminders: "Připomínky",
+    notes: "Poznámky",
+    calendar: "Kalendář",
+    siri: "Siri",
+    auto: "Auto",
+    caps: "Schopnosti",
+    reminder: "Připomínka",
+    reminderPlaceholder: "Zavolat zubaři",
+    when: "Kdy",
+    whenPlaceholder: "pátek 10:00",
+    add: "Přidat",
+    noReminder: "Žádná připomínka.",
+    delete: "Smazat",
+    noteTitle: "Název",
+    noteTitlePlaceholder: "Nákup na víkend",
+    noteBody: "Text",
+    noteBodyPlaceholder: "chleba a máslo",
+    save: "Uložit",
+    noNote: "Žádná poznámka.",
+    event: "Událost",
+    eventPlaceholder: "Vlak do Brna",
+    day: "Den",
+    time: "Čas",
+    noEvent: "Žádná událost.",
+    capsLead: "Všechno zůstává v tomto prohlížeči. Vypnutou schopnost agent přeskočí.",
+    capReminders: "Připomínky",
+    capRemindersHint: "Agent smí ukládat a odškrtávat připomínky.",
+    capNotes: "Poznámky",
+    capNotesHint: "Agent smí ukládat poznámky.",
+    capCalendar: "Kalendář",
+    capCalendarHint: "Agent smí přidávat události.",
+    capApps: "Miniaplikace",
+    capAppsHint: "Agent smí složit malou HTML aplikaci.",
+    reset: "Smazat místní data",
+  },
+  siri: {
+    iosLead: "Siri Kapsa přímo neregistruje. Ve Zkratkách otevře větu tady a Kapsa ji vyřídí zdarma, bez účtu.",
+    otherLead: "Věty běží přímo tady. Siri je na verzi iOS a mluví sem přes Zkratky.",
+    sentence: "Věta",
+    placeholder: "Připomeň mi mléko",
+    run: "Spustit větu",
+    trials: [
+      "Připomeň mi zítra v 9 koupit mléko",
+      "Poznámka: nápady na večeři",
+      "Událost zítra 18:00 večeře",
+      "Co mám dnes",
+      "Otevři nákup",
+    ],
+    notify: "Oznámení připomínek",
+    notifyOn: "Povoleno",
+    notifyOff: "Až je Kapsa otevřená",
+    notifyAria: "Oznámení",
+    morning: "Ranní přehled",
+    morningHint: "Mezi 6. a 11. hodinou, jednou denně.",
+    morningAria: "Ranní přehled",
+    calendar: "Do Kalendáře Apple",
+    recipes: [
+      {
+        id: "veta",
+        title: "Věta pro Siri",
+        steps: "Zkratky: Diktovat text, pak Otevřít URL. Za text= vlož proměnnou Diktovaný text. Pojmenuj zkratku Kapsa a přidej ji do Siri.",
+        query: "akce=veta&text=",
+      },
+      {
+        id: "pripomen",
+        title: "Jen připomínka",
+        steps: "Stejný postup. Siri nadiktuje jen text připomínky, čas můžeš doplnit parametrem kdy.",
+        query: "akce=pripomen&text=",
+      },
+      {
+        id: "prehled",
+        title: "Ranní přehled",
+        steps: "Zkratky → Automatizace → Denní doba → Otevřít URL. Kapsa ukáže, co dnes visí.",
+        query: "akce=prehled",
+      },
+    ],
+    copied: "Zkopírováno",
+    copy: "Kopírovat odkaz",
+    empty: "Zatím žádná věta.",
+    noNotify: "Tento prohlížeč oznámení neumí.",
+    iosNotify: "iPhone pustí oznámení, až je Kapsa na ploše a povolená.",
+    blockedNotify: "Oznámení jsou zakázaná.",
+    copyBlocked: "Kopírování prohlížeč zablokoval. Odkaz je pod receptem.",
+    calendarEmpty: "Není co vložit do Kalendáře. Nejdřív přidej termín.",
+    calendarIos: "Otevři soubor a dej Přidat vše. Siri pak termíny zná z Kalendáře.",
+    calendarFile: "Soubor kapsa.ics je stažený.",
+  },
+  settings: {
+    title: "Nastavení",
+    back: "Zpět",
+    language: "Jazyk",
+    hint: "Kapsa v tomhle jazyce ukazuje rozhraní a odpovídá. Příkazy můžeš dál psát česky i anglicky.",
+  },
+  launch: {
+    done: "Hotovo.",
+    remindersOff: "Připomínky jsou vypnuté.",
+    reminder: "Připomínka: {title}",
+    notesOff: "Poznámky jsou vypnuté.",
+    note: "Poznámka: {title}",
+    calendarOff: "Kalendář je vypnutý.",
+    event: "Událost: {title}",
+    sent: "Posláno do rozhovoru.",
+    appMissing: "Ta aplikace tu není.",
+    opened: "Otevřeno: {name}",
+    unknown: "Tomu nerozumím. Zkus: Připomeň mi zítra v 9 koupit mléko.",
+    morningTitle: "Ranní přehled",
+    morning: "Ráno. {summary}",
+  },
+  day: {
+    reminders: "Připomínky: {items}.",
+    noReminders: "Žádná otevřená připomínka.",
+    today: "Dnes: {items}.",
+    noEvents: "Dnes žádná událost.",
+  },
+  context: {
+    reminders: "Připomínky:",
+    notes: "Poznámky:",
+    events: "Události:",
+    apps: "Miniaplikace:",
+    none: "žádné",
+    noDate: "bez data",
+    off: "Vypnuto: {items}.",
+    allOn: "Všechny místní schopnosti jsou zapnuté.",
+    freePhrases: "Věty bez placení: připomeň, poznámka, událost, přehled, otevři nákup. Na iOS je Siri napojená přes Zkratky.",
+    capReminders: "připomínky",
+    capNotes: "poznámky",
+    capCalendar: "kalendář",
+    capApps: "miniaplikace",
+  },
+  effects: {
+    remindersOff: "Připomínky jsou vypnuté.",
+    reminderMissing: "Chybí text připomínky.",
+    reminderSaved: "Uložena připomínka: {title}{extra}.",
+    reminderMissingMatch: "Taková připomínka v kapse není.",
+    reminderDone: "Hotovo: {title}.",
+    notesOff: "Poznámky jsou vypnuté.",
+    noteEmpty: "Poznámka je prázdná.",
+    noteSaved: "Uložena poznámka: {title}.",
+    calendarOff: "Kalendář je vypnutý.",
+    eventMissing: "Chybí název události.",
+    eventSaved: "Uložena událost: {title}{extra}.",
+    appsOff: "Miniaplikace jsou vypnuté.",
+    htmlEmpty: "HTML miniaplikace je prázdné.",
+    htmlExternal: "Miniaplikace nesmí odkazovat ven.",
+    appSaved: "Miniaplikace {name} je v Aplikacích.",
+    appMadeInChat: "Vytvořeno v rozhovoru.",
+    miniAppName: "Miniaplikace",
+    unknownTool: "Neznámý nástroj.",
+  },
+  agent: {
+    youAre: "Jsi {name}, role {role}.",
+    team: "Tým:",
+    reply: "Odpovídej česky a krátce. Nic neukládej slovy, jen nástrojem. Neodkazuj na kredity ani předplatné.",
+    saved: "Uloženo.",
+    emptyPocket: "Kapsa je prázdná.",
+    appWhere: "{name} je v záložce Aplikace. Ze Siri ji otevře věta „Otevři {open}“.",
+    needKey: "Novou miniaplikaci složím, když je na serveru XAI_API_KEY. Ukázky Nákup, Návyky a Soustředění už v Aplikacích jsou.",
+    offline: "Bez modelu na serveru umím věty do kapsy: připomeň, poznámka, událost, co mám dnes. Delší rozhovor běží, když nasazení dostane XAI_API_KEY.",
+    invalid: "Neplatný požadavek.",
+    rate: "Příliš mnoho požadavků. Zkus to za chvíli.",
+    modelStatus: "Model neodpověděl ({status}). {detail}",
+    modelSilent: "Model se neozval.",
+    done: "Hotovo.",
+    chatFailed: "Rozhovor se nepodařil.",
+    steps: { reminder: "Připomínka", done: "Hotovo", note: "Poznámka", event: "Událost", app: "Miniaplikace" },
+  },
+  tools: {
+    createReminder: {
+      description: "Uloží připomínku do místní kapsy v prohlížeči.",
+      when: "Kdy, volným textem. Třeba zítra 9:00.",
+    },
+    completeReminder: { description: "Označí připomínku jako hotovou." },
+    createNote: { description: "Uloží poznámku do místní kapsy." },
+    createEvent: {
+      description: "Uloží událost do místního kalendáře.",
+      date: "YYYY-MM-DD",
+      time: "HH:MM",
+    },
+    buildMiniApp: {
+      description:
+        "Uloží jednu malou samostatnou HTML aplikaci. Bez externích URL. Trvalá data jen přes window.kapsa.save(key, value) a window.kapsa.load(key), které doplní hostitel.",
+      html: "Celý HTML dokument, ideálně pod 5000 znaků.",
+    },
+  },
+  samples: {
+    shop: {
+      name: "Nákup",
+      description: "Seznam, který zůstane v tomto prohlížeči.",
+      title: "Nákup",
+      placeholder: "Přidat položku",
+      add: "Přidat",
+      empty: "Nic tu není.",
+      remove: "Smazat",
+    },
+    habits: {
+      name: "Návyky",
+      description: "Týdenní mřížka. Bez účtu.",
+      title: "Návyky",
+      lead: "Sedm dní. Nic se neposílá ven.",
+      placeholder: "Třeba sklenice vody",
+      add: "Přidat",
+      remove: "Smazat",
+      days: ["po", "út", "st", "čt", "pá", "so", "ne"],
+    },
+    focus: {
+      name: "Soustředění",
+      description: "Dvacet pět minut ticha.",
+      title: "Soustředění",
+      start: "Spustit",
+      pause: "Pauza",
+      reset: "Reset",
+    },
+  },
+  errors: { title: "Kapsa se zastavila", unknown: "Neznámá chyba" },
+};
+
+export const DICTS: Record<Locale, Dict> = { en, cs };
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+export function dict(locale: string | null | undefined): Dict {
+  return isLocale(locale) ? DICTS[locale] : DICTS.en;
+}
+
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ""));
+}

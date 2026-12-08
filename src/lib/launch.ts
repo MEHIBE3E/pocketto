@@ -5,60 +5,63 @@ import {
   safeShortcutReturn,
   type Intent,
 } from "@/lib/commands";
+import { dict, fill } from "@/lib/i18n";
+import { sampleName } from "@/lib/sample-apps";
 import { runTurn } from "@/lib/run-turn";
 import { usePocket } from "@/lib/store";
 
-const LAUNCH_KEYS = ["akce", "text", "kdy", "nazev", "den", "cas", "x-success"];
+const LAUNCH_KEYS = ["akce", "action", "text", "kdy", "when", "nazev", "name", "title", "den", "day", "date", "cas", "time", "x-success"];
 
 let started = false;
 let watching = false;
 
 export async function dispatchIntent(intent: Intent, phrase: string) {
   const store = usePocket.getState();
-  let summary = "Hotovo.";
+  const copy = dict(store.locale).launch;
+  let summary = copy.done;
 
   switch (intent.kind) {
     case "reminder": {
       if (!store.caps.reminders) {
-        summary = "Připomínky jsou vypnuté.";
+        summary = copy.remindersOff;
         break;
       }
       store.addReminder(intent.title, intent.when, intent.at);
-      summary = `Připomínka: ${intent.title}`;
+      summary = fill(copy.reminder, { title: intent.title });
       store.setView("pocket");
       store.setPocketTab("siri");
       break;
     }
     case "note": {
       if (!store.caps.notes) {
-        summary = "Poznámky jsou vypnuté.";
+        summary = copy.notesOff;
         break;
       }
       store.addNote(intent.title, intent.body);
-      summary = `Poznámka: ${intent.title}`;
+      summary = fill(copy.note, { title: intent.title });
       store.setView("pocket");
       store.setPocketTab("siri");
       break;
     }
     case "event": {
       if (!store.caps.calendar) {
-        summary = "Kalendář je vypnutý.";
+        summary = copy.calendarOff;
         break;
       }
       store.addEvent(intent.title, intent.date, intent.time);
-      summary = `Událost: ${intent.title}`;
+      summary = fill(copy.event, { title: intent.title });
       store.setView("pocket");
       store.setPocketTab("siri");
       break;
     }
     case "overview": {
-      summary = describeDay(store.reminders, store.events);
+      summary = describeDay(store.reminders, store.events, new Date(), store.locale);
       store.setView("pocket");
       store.setPocketTab("siri");
       break;
     }
     case "ask": {
-      summary = "Posláno do rozhovoru.";
+      summary = copy.sent;
       store.setView("chat");
       await runTurn(intent.text, null, store.activeChatId);
       break;
@@ -66,15 +69,15 @@ export async function dispatchIntent(intent: Intent, phrase: string) {
     case "app": {
       const app = store.apps.find((item) => item.id === intent.id);
       if (!app) {
-        summary = "Ta aplikace tu není.";
+        summary = copy.appMissing;
         break;
       }
       store.setOpenApp(app.id);
-      summary = `Otevřeno: ${app.name}`;
+      summary = fill(copy.opened, { name: sampleName(app.id, store.locale) ?? app.name });
       break;
     }
     default:
-      summary = "Tomu nerozumím. Zkus: Připomeň mi zítra v 9 koupit mléko.";
+      summary = copy.unknown;
       store.setView("pocket");
       store.setPocketTab("siri");
   }
@@ -86,14 +89,14 @@ export async function dispatchIntent(intent: Intent, phrase: string) {
 export async function runPhrase(phrase: string) {
   const trimmed = phrase.trim();
   if (!trimmed) return;
-  await dispatchIntent(interpret(trimmed), trimmed);
+  await dispatchIntent(interpret(trimmed, usePocket.getState().locale), trimmed);
 }
 
 export async function consumeLaunch() {
   if (started || typeof window === "undefined") return;
   started = true;
   const params = new URLSearchParams(window.location.search);
-  const intent = intentFromSearch(params);
+  const intent = intentFromSearch(params, usePocket.getState().locale);
   const back = safeShortcutReturn(params.get("x-success"));
   if (back) usePocket.getState().setReturnTo(back);
   if (intent) {
@@ -102,7 +105,7 @@ export async function consumeLaunch() {
   } else {
     takeMorningBrief();
   }
-  if (!params.get("akce")) return;
+  if (!params.get("akce") && !params.get("action")) return;
   const url = new URL(window.location.href);
   for (const key of LAUNCH_KEYS) url.searchParams.delete(key);
   const next = `${url.pathname}${url.search}${url.hash}`;
@@ -117,9 +120,10 @@ function takeMorningBrief() {
   const day = new Date().toLocaleDateString("en-CA");
   if (store.briefDay === day) return;
   usePocket.setState({ briefDay: day });
-  const summary = describeDay(store.reminders, store.events);
-  store.pushSiri("Ranní přehled", summary);
-  store.setNotice(`Ráno. ${summary}`);
+  const copy = dict(store.locale).launch;
+  const summary = describeDay(store.reminders, store.events, new Date(), store.locale);
+  store.pushSiri(copy.morningTitle, summary);
+  store.setNotice(fill(copy.morning, { summary }));
   store.setView("pocket");
   store.setPocketTab("siri");
 }

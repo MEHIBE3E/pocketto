@@ -1,22 +1,26 @@
 import { applyTool, parseToolArgs } from "@/lib/apply-tool";
 import { agentTurn } from "@/lib/agent";
+import { presentBot } from "@/lib/bots";
 import { pocketContext, toolsForCaps } from "@/lib/context";
+import { dict } from "@/lib/i18n";
 import { beginTurn, usePocket, useRun } from "@/lib/store";
 import type { Persona, Step } from "@/lib/types";
 
 function personaFor(botId: string | null): Persona {
-  const { bots } = usePocket.getState();
+  const { bots, locale } = usePocket.getState();
+  const copy = dict(locale);
+  const roster = bots.map((bot) => presentBot(bot, locale));
   if (botId === "team") {
     return {
       kind: "team",
       name: "Kapsa",
-      role: "Tým",
+      role: copy.bots.team,
       brief: "",
-      roster: bots.map((bot) => ({ name: bot.name, role: bot.role, brief: bot.brief })),
+      roster: roster.map((bot) => ({ name: bot.name, role: bot.role, brief: bot.brief })),
     };
   }
-  const bot = bots.find((item) => item.id === botId);
-  if (!bot) return { kind: "kapsa", name: "Kapsa", role: "Agent", brief: "", roster: [] };
+  const bot = roster.find((item) => item.id === botId);
+  if (!bot) return { kind: "kapsa", name: "Kapsa", role: copy.defaults.agentRole, brief: "", roster: [] };
   return { kind: "bot", name: bot.name, role: bot.role, brief: bot.brief, roster: [] };
 }
 
@@ -30,18 +34,19 @@ function historyFor(chatId: string) {
   return items;
 }
 
-function stepLabel(name: string): string {
+function stepLabel(name: string, locale: string): string {
+  const steps = dict(locale).agent.steps;
   switch (name) {
     case "create_reminder":
-      return "Připomínka";
+      return steps.reminder;
     case "complete_reminder":
-      return "Hotovo";
+      return steps.done;
     case "create_note":
-      return "Poznámka";
+      return steps.note;
     case "create_event":
-      return "Událost";
+      return steps.event;
     case "build_mini_app":
-      return "Miniaplikace";
+      return steps.app;
     default:
       return name;
   }
@@ -64,9 +69,10 @@ export async function runTurn(text: string, botId: string | null, chatId: string
       data: {
         persona: personaFor(botId),
         history: prior,
-        context: pocketContext(state, caps),
+        context: pocketContext(state, caps, state.locale),
         tools: toolsForCaps(caps),
         toolRound: null,
+        locale: state.locale,
       },
       signal: controller.signal,
     });
@@ -88,11 +94,11 @@ export async function runTurn(text: string, botId: string | null, chatId: string
     const steps: Step[] = [];
     const results: { id: string; content: string }[] = [];
     for (const call of first.calls) {
-      const effect = applyTool(data, caps, call.name, parseToolArgs(call.arguments));
+      const effect = applyTool(data, caps, call.name, parseToolArgs(call.arguments), usePocket.getState().locale);
       if (effect.patch) data = { ...data, ...effect.patch };
       steps.push({
         id: call.id,
-        name: stepLabel(call.name),
+        name: stepLabel(call.name, usePocket.getState().locale),
         summary: effect.summary,
         ok: effect.ok,
         appId: effect.appId,
@@ -113,9 +119,10 @@ export async function runTurn(text: string, botId: string | null, chatId: string
       data: {
         persona: personaFor(botId),
         history: prior,
-        context: pocketContext(usePocket.getState(), caps),
+        context: pocketContext(usePocket.getState(), caps, usePocket.getState().locale),
         tools: [],
         toolRound: { assistantText: first.text, calls: first.calls, results },
+        locale: usePocket.getState().locale,
       },
       signal: controller.signal,
     });
@@ -124,11 +131,11 @@ export async function runTurn(text: string, botId: string | null, chatId: string
       ? second.error
       : second.kind === "message"
         ? second.text
-        : second.text || "Uloženo.";
+        : second.text || dict(usePocket.getState().locale).agent.saved;
     usePocket.getState().patchMessage(id, messageId, { content: finalText, steps });
   } catch (error) {
     if (controller.signal.aborted) return;
-    const message = error instanceof Error ? error.message : "Rozhovor se nepodařil.";
+    const message = error instanceof Error ? error.message : dict(usePocket.getState().locale).agent.chatFailed;
     usePocket.getState().appendMessage(id, { role: "assistant", content: message });
   } finally {
     const current = useRun.getState().busyChatId;

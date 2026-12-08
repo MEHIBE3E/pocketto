@@ -104,6 +104,7 @@ export type TurnInput = {
   context: string;
   tools: string[];
   toolRound: ToolRound | null;
+  locale: string;
 };
 
 export type AgentCall = { id: string; name: string; arguments: string };

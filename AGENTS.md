@@ -1,8 +1,9 @@
 # Kapsa
 
-Osobní agent v prohlížeči. Rozhraní je česky. Data kapsy jsou v localStorage (`zustand` persist, klíč `kapsa`).
+A personal agent in the browser. The UI defaults to English. Czech is the other built-in language. The choice is `locale` in the `zustand` persist key `kapsa` (`localStorage`). Add a language in `src/lib/i18n.ts` (`LOCALES`, `LOCALE_META`, `DICTS`).
 
-- `npm run dev` spouští Vite přes `scripts/with-app-env.mjs` na `0.0.0.0:8080`.
-- `npm run build` je `vite build` a pak `npm run db:migrate`. Bez `DATABASE_URL` migrace skončí zprávou, že se přeskočila.
-- Serverová funkce rozhovoru je `src/lib/agent.ts`. Klíč `XAI_API_KEY` čte jen server. Do repozitáře nepatří.
-- Necommituj `.env` ani jiné tajné hodnoty.
+- `npm run dev` starts Vite through `scripts/with-app-env.mjs` on `0.0.0.0:8080`.
+- `npm run build` is `vite build` and then `npm run db:migrate`. Without `DATABASE_URL` the migration prints that it was skipped.
+- The chat server function is `src/lib/agent.ts`. Only the server reads `XAI_API_KEY`. It does not belong in the repo. The system prompt follows `locale`.
+- Offline commands understand English and Czech. See `src/lib/commands.ts`.
+- Do not commit `.env` or other secrets.

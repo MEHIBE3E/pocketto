@@ -1,48 +1,55 @@
 # Kapsa
 
-Kapsa je osobní agent v prohlížeči. Umí rozhovor, boty, miniaplikace a místní kapsu s připomínkami, poznámkami a kalendářem. Na iPhonu se napojuje na Siri přes Zkratky: věta se otevře odkazem a Kapsa ji vyřídí přímo tady.
+Kapsa is a personal agent in the browser. It chats, keeps a small team of bots, runs mini-apps, and stores a pocket of reminders, notes, and calendar events on this device. On an iPhone it connects to Siri through Shortcuts: a sentence opens as a link and Kapsa handles it here.
 
-Žádné kredity, předplatné ani vlastní API klíč v prohlížeči. Data kapsy zůstávají v tomto prohlížeči (localStorage). Delší odpovědi modelu jdou jen ze serveru, a jen když nasazení má proměnnou `XAI_API_KEY`. Bez ní fungují věty jako „Připomeň mi zítra v 9 koupit mléko“, poznámka, událost, přehled dne a ukázkové miniaplikace.
+No credits, no subscription, and no API key in the browser. Pocket data stays in this browser (`localStorage`). Longer model replies come from the server only when the deployment has `XAI_API_KEY`. Without that key, sentences such as “Remind me tomorrow at 9 to buy milk”, a note, an event, a daily overview, and the sample mini-apps still work. The same sentences work in Czech.
 
-## Lokálně
+The interface is English by default. Czech is included. Switch it in Settings (the gear in the status bar). The choice is saved with the rest of the pocket and sets `<html lang>`.
 
-Potřebuješ Node.js 22.
+## Run locally
+
+You need Node.js 22.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Aplikace poslouchá na `http://127.0.0.1:8080`.
+The app listens on `http://127.0.0.1:8080`.
 
-Produkční sestavení:
+Production build:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-Náhled běží na `http://127.0.0.1:8081`.
+The preview listens on `http://127.0.0.1:8081`.
 
-Když není `DATABASE_URL`, migrační krok se přeskočí a místní záloha přes PGLite se použije jen tam, kde se server na databázi opravdu ptá. Kapsa sama ukládá kapsu do prohlížeče, takže bez Postgresu jde spustit hned.
+Without `DATABASE_URL`, the migration step is skipped. Kapsa stores the pocket in the browser, so it runs without Postgres.
 
-## Nasazení
+## Deploy
 
-Sestavení cílí na Vercel (Nitro, runtime Node 22). Na projektu nastav jen to, co chceš zapnout:
+The build targets Vercel (Nitro, Node 22). Set only what you want to turn on:
 
-| Proměnná | K čemu je |
+| Variable | What it does |
 | --- | --- |
-| `DATABASE_URL` | Postgres. Bez ní se migrace přeskočí. |
-| `XAI_API_KEY` | Rozhovor přes model na serveru. Do prohlížeče se nedostane. |
-| `XAI_MODEL` | Volitelně, jinak `grok-4`. |
+| `DATABASE_URL` | Postgres. Without it, migration is skipped. |
+| `XAI_API_KEY` | Server-side model chat. It never reaches the browser. |
+| `XAI_MODEL` | Optional. Otherwise `grok-4`. |
 
-Tajné hodnoty nepatří do gitu.
+Secrets do not belong in git.
 
-## Obrazovky
+## Screens
 
-- **Rozhovor** — Kapsa, nebo vybraný bot.
-- **Boti** — Ada, Milo, Nora, Leoš, společný tým a vlastní bot.
-- **Aplikace** — Nákup, Návyky, Soustředění. Vlastní miniaplikace vznikne v rozhovoru, když server má model.
-- **Kapsa** — připomínky, poznámky, kalendář, schopnosti a panel Siri / Auto.
+- **Chat** — Kapsa, or a chosen bot.
+- **Bots** — Ada, Milo, Nora, Leoš, a shared team, and a bot of your own.
+- **Apps** — Shopping, Habits, Focus. A custom mini-app is created in chat when the server has a model.
+- **Pocket** — reminders, notes, calendar, capabilities, and the Siri / Auto panel.
+- **Settings** — language. English and Czech today; another language is a catalog entry in `src/lib/i18n.ts`.
 
-Na široké obrazovce jsou vedle sebe rámeček iOS a Android. Na úzké je jeden, přepínač je v horní liště.
+On a wide screen the iOS and Android frames sit side by side. On a narrow screen there is one, and the switch is in the status bar.
+
+## Česky
+
+Kapsa je osobní agent v prohlížeči: rozhovor, boti, miniaplikace a místní kapsa. Výchozí jazyk rozhraní je angličtina, čeština je v Nastavení. Data zůstávají v prohlížeči. Bez `XAI_API_KEY` fungují věty jako „Připomeň mi zítra v 9 koupit mléko“. Lokálně: `npm install`, pak `npm run dev` na portu 8080.

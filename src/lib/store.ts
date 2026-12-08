@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { resolveWhen } from "@/lib/commands";
 import { DEFAULT_BOTS } from "@/lib/bots";
+import { dict, isLocale, type Locale } from "@/lib/i18n";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
 import type {
   AutoPrefs,
@@ -37,6 +38,7 @@ type Persisted = {
   siriLog: SiriEntry[];
   briefDay: string;
   notified: string[];
+  locale: Locale;
 };
 
 type PocketState = Persisted & {
@@ -69,6 +71,7 @@ type PocketState = Persisted & {
   pushSiri: (phrase: string, summary: string) => void;
   setNotice: (notice: string | null) => void;
   setReturnTo: (returnTo: string | null) => void;
+  setLocale: (locale: Locale) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
   restoreSamples: () => void;
   resetLocal: () => void;
@@ -96,7 +99,13 @@ function fresh(): Persisted {
     siriLog: [],
     briefDay: "",
     notified: [],
+    locale: "en",
   };
+}
+
+function untitled(title: string): boolean {
+  const value = title.trim();
+  return value.length === 0 || value === "Nový rozhovor" || value === "New chat";
 }
 
 function mergeBots(saved: Bot[] | undefined): Bot[] {
@@ -116,7 +125,7 @@ export const usePocket = create<PocketState>()(
         const id = crypto.randomUUID();
         const chat: Chat = {
           id,
-          title: "Nový rozhovor",
+          title: "",
           botId,
           messages: [],
           updatedAt: Date.now(),
@@ -135,7 +144,7 @@ export const usePocket = create<PocketState>()(
           chats: [
             {
               id,
-              title: "Nový rozhovor",
+              title: "",
               botId,
               messages: [],
               updatedAt: Date.now(),
@@ -153,7 +162,7 @@ export const usePocket = create<PocketState>()(
           chats: state.chats.map((chat) => {
             if (chat.id !== chatId) return chat;
             const title =
-              chat.title === "Nový rozhovor" && message.role === "user"
+              untitled(chat.title) && message.role === "user"
                 ? message.content.trim().slice(0, 48)
                 : chat.title;
             return {
@@ -197,7 +206,7 @@ export const usePocket = create<PocketState>()(
             {
               id: crypto.randomUUID(),
               name: bot.name.trim().slice(0, 32),
-              role: bot.role.trim().slice(0, 32) || "Vlastní",
+              role: bot.role.trim().slice(0, 32) || dict(get().locale).defaults.customRole,
               brief: bot.brief.trim().slice(0, 400),
               builtin: false,
             },
@@ -231,7 +240,7 @@ export const usePocket = create<PocketState>()(
           notes: [
             {
               id: crypto.randomUUID(),
-              title: title.trim().slice(0, 120) || "Poznámka",
+              title: title.trim().slice(0, 120) || dict(get().locale).defaults.note,
               body: body.trim().slice(0, 8000),
               updatedAt: Date.now(),
             },
@@ -287,6 +296,7 @@ export const usePocket = create<PocketState>()(
         })),
       setNotice: (notice) => set({ notice }),
       setReturnTo: (returnTo) => set({ returnTo }),
+      setLocale: (locale) => set({ locale }),
       saveAppData: (appId, key, value) =>
         set((state) => ({
           appData: {
@@ -300,7 +310,7 @@ export const usePocket = create<PocketState>()(
           const missing = SAMPLE_APPS.filter((app) => !ids.has(app.id));
           return { apps: [...state.apps, ...missing] };
         }),
-      resetLocal: () => set({ ...fresh(), notice: null, returnTo: null }),
+      resetLocal: () => set((state) => ({ ...fresh(), locale: state.locale, notice: null, returnTo: null })),
     }),
     {
       name: "kapsa",
@@ -322,6 +332,7 @@ export const usePocket = create<PocketState>()(
         siriLog: state.siriLog,
         briefDay: state.briefDay,
         notified: state.notified,
+        locale: state.locale,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
@@ -336,6 +347,7 @@ export const usePocket = create<PocketState>()(
           notified: saved.notified ?? [],
           pocketTab: saved.pocketTab ?? "reminders",
           briefDay: saved.briefDay ?? "",
+          locale: isLocale(saved.locale) ? saved.locale : "en",
         };
       },
     },

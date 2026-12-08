@@ -2,48 +2,53 @@ import { useEffect, useRef, useState } from "react";
 import { Menu, Trash2 } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { Button, TextArea } from "@/components/ui";
+import { presentBot } from "@/lib/bots";
+import { fill, LOCALE_META, type Locale } from "@/lib/i18n";
 import { runTurn } from "@/lib/run-turn";
 import { stopTurn, usePocket, useRun } from "@/lib/store";
+import type { Dict } from "@/lib/i18n";
 import type { Bot, Chat } from "@/lib/types";
+import { useI18n } from "@/lib/use-i18n";
 import { cn } from "@/lib/cn";
 
-function speakerName(botId: string | null, bots: Bot[]): string {
-  if (botId === "team") return "Tým";
+function untitled(title: string): boolean {
+  const value = title.trim();
+  return value.length === 0 || value === "Nový rozhovor" || value === "New chat";
+}
+
+function speakerName(botId: string | null, bots: Bot[], team: string): string {
+  if (botId === "team") return team;
   if (!botId) return "Kapsa";
   return bots.find((bot) => bot.id === botId)?.name ?? "Kapsa";
 }
 
-function suggestionsFor(botId: string | null): string[] {
+function suggestionsFor(botId: string | null, copy: Dict["chat"]["suggestions"]): string[] {
   switch (botId) {
     case "ada":
-      return ["Shrň rozdíl mezi spořicím účtem a termínovaným vkladem."];
+      return copy.ada;
     case "milo":
-      return ["Rozpočítej 18 000 Kč: nájem 11 000, jídlo a zbytek."];
+      return copy.milo;
     case "nora":
-      return ["Víkend ve Vídni vlakem z Brna, bez drahých hotelů."];
+      return copy.nora;
     case "leos":
-      return ["Udělej miniaplikaci: počítadlo výdajů na kávu."];
+      return copy.leos;
     case "team":
-      return ["Naplánujte levný týden: práce, jídlo a jeden výlet."];
+      return copy.team;
     default:
-      return [
-        "Připomeň mi zítra ráno koupit mléko.",
-        "Udělej miniaplikaci s týdenním rozpočtem.",
-        "Naplánuj tichý víkend v Brně.",
-        "Co mám teď v kapse?",
-      ];
+      return copy.kapsa;
   }
 }
 
-function formatWhen(ts: number): string {
+function formatWhen(ts: number, locale: Locale, yesterday: string): string {
   const date = new Date(ts);
   const now = new Date();
-  const time = date.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  const intl = LOCALE_META[locale].intl;
+  const time = date.toLocaleTimeString(intl, { hour: "2-digit", minute: "2-digit" });
   if (date.toDateString() === now.toDateString()) return time;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return `včera ${time}`;
-  return date.toLocaleDateString("cs-CZ", { day: "numeric", month: "short" });
+  const previous = new Date(now);
+  previous.setDate(now.getDate() - 1);
+  if (date.toDateString() === previous.toDateString()) return fill(yesterday, { time });
+  return date.toLocaleDateString(intl, { day: "numeric", month: "short" });
 }
 
 function ChatList({ onPick }: { onPick: () => void }) {
@@ -53,13 +58,15 @@ function ChatList({ onPick }: { onPick: () => void }) {
   const setActive = usePocket((state) => state.setActive);
   const deleteChat = usePocket((state) => state.deleteChat);
   const createChat = usePocket((state) => state.createChat);
+  const { locale, m } = useI18n();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const shown = bots.map((bot) => presentBot(bot, locale));
   const ordered = [...chats].sort((a, b) => b.updatedAt - a.updatedAt);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 px-4 py-3">
-        <p className="text-sm text-muted">Rozhovory</p>
+        <p className="text-sm text-muted">{m.chat.list}</p>
         <Button
           variant="ghost"
           className="h-11 px-3"
@@ -68,12 +75,12 @@ function ChatList({ onPick }: { onPick: () => void }) {
             onPick();
           }}
         >
-          Nový
+          {m.chat.new}
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {ordered.length === 0 ? (
-          <p className="px-2 text-sm text-faint">Zatím žádný. Napiš první větu.</p>
+          <p className="px-2 text-sm text-faint">{m.chat.empty}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {ordered.map((chat) => (
@@ -89,7 +96,7 @@ function ChatList({ onPick }: { onPick: () => void }) {
                   >
                     <span className="block truncate text-sm">{chat.title}</span>
                     <span className="block truncate text-sm text-faint">
-                      {speakerName(chat.botId, bots)} · {formatWhen(chat.updatedAt)}
+                      {speakerName(chat.botId, shown, m.chat.team)} · {formatWhen(chat.updatedAt, locale, m.chat.yesterday)}
                     </span>
                   </button>
                   {pendingDelete === chat.id ? (
@@ -98,13 +105,13 @@ function ChatList({ onPick }: { onPick: () => void }) {
                       className="h-11 shrink-0 px-3 text-sm text-danger"
                       onClick={() => deleteChat(chat.id)}
                     >
-                      Smazat
+                      {m.chat.delete}
                     </button>
                   ) : (
                     <button
                       type="button"
                       className="grid h-11 w-11 shrink-0 place-items-center text-faint"
-                      aria-label="Smazat rozhovor"
+                      aria-label={m.chat.deleteChat}
                       onClick={() => setPendingDelete(chat.id)}
                     >
                       <Trash2 className="size-4" />
@@ -126,7 +133,10 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   const bots = usePocket((state) => state.bots);
   const busyId = useRun((state) => state.busyChatId);
   const chat: Chat | undefined = chats.find((item) => item.id === activeId);
-  const name = speakerName(chat?.botId ?? null, bots);
+  const { locale, m } = useI18n();
+  const shown = bots.map((bot) => presentBot(bot, locale));
+  const name = speakerName(chat?.botId ?? null, shown, m.chat.team);
+  const titled = Boolean(chat?.title && !untitled(chat.title));
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const busy = Boolean(busyId);
@@ -147,14 +157,12 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   return (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-2">
-        <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Rozhovory" onClick={() => setListOpen(true)}>
+        <button type="button" className="grid h-11 w-11 place-items-center" aria-label={m.chat.list} onClick={() => setListOpen(true)}>
           <Menu className="size-5" strokeWidth={1.75} />
         </button>
         <div className="min-w-0">
-          <p className="truncate font-medium">{chat?.title && chat.title !== "Nový rozhovor" ? chat.title : name}</p>
-          <p className="truncate text-sm text-faint">
-            {chat?.title && chat.title !== "Nový rozhovor" ? `${name} · zdarma` : "Zdarma, v tomto prohlížeči"}
-          </p>
+          <p className="truncate font-medium">{titled ? chat?.title : name}</p>
+          <p className="truncate text-sm text-faint">{titled ? `${name} · ${m.chat.free}` : m.chat.freeHere}</p>
         </div>
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
@@ -162,9 +170,9 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
           {!chat || chat.messages.length === 0 ? (
             <div className="flex flex-col gap-3 pt-6">
               <h1 className="font-display text-3xl leading-none">Kapsa</h1>
-              <p className="text-sm text-muted">Osobní agent. Bez kreditů, předplatného i vlastního API klíče.</p>
+              <p className="text-sm text-muted">{m.chat.tagline}</p>
               <div className="flex flex-col gap-2">
-                {suggestionsFor(chat?.botId ?? null).map((suggestion) => (
+                {suggestionsFor(chat?.botId ?? null, m.chat.suggestions).map((suggestion) => (
                   <button
                     key={suggestion}
                     type="button"
@@ -199,7 +207,7 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
               </article>
             ))
           )}
-          {busy ? <p className="think text-sm text-muted">Přemýšlím…</p> : null}
+          {busy ? <p className="think text-sm text-muted">{m.chat.thinking}</p> : null}
         </div>
       </div>
       <form
@@ -212,7 +220,7 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
         <TextArea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Zpráva"
+          placeholder={m.chat.message}
           rows={1}
           className="min-h-11"
           onKeyDown={(event) => {
@@ -224,11 +232,11 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
         />
         {busy ? (
           <Button type="button" variant="quiet" onClick={() => stopTurn()}>
-            Stop
+            {m.chat.stop}
           </Button>
         ) : (
           <Button type="submit" variant="primary" disabled={!draft.trim()}>
-            Poslat
+            {m.chat.send}
           </Button>
         )}
       </form>
@@ -237,7 +245,7 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
           <div className="h-full w-[min(100%,20rem)] bg-canvas">
             <ChatList onPick={() => setListOpen(false)} />
           </div>
-          <button type="button" className="h-full flex-1" aria-label="Zavřít seznam" onClick={() => setListOpen(false)} />
+          <button type="button" className="h-full flex-1" aria-label={m.chat.closeList} onClick={() => setListOpen(false)} />
         </div>
       ) : null}
     </section>

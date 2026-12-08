@@ -1,25 +1,29 @@
 import { useEffect, useState } from "react";
-import { Inbox, LayoutGrid, MessageSquare, Users } from "lucide-react";
+import { Inbox, LayoutGrid, MessageSquare, Settings, Users } from "lucide-react";
 import { AppsView } from "@/components/apps-view";
 import { BotsView } from "@/components/bots-view";
 import { ChatView } from "@/components/chat-view";
 import { DeviceFrame, type Os } from "@/components/frame";
 import { PocketView } from "@/components/pocket-view";
+import { SettingsView } from "@/components/settings-view";
 import { cn } from "@/lib/cn";
+import { LOCALE_META } from "@/lib/i18n";
 import { consumeLaunch, watchReminders } from "@/lib/launch";
 import { usePocket } from "@/lib/store";
+import { useI18n } from "@/lib/use-i18n";
 import type { ViewId } from "@/lib/types";
 
-const NAV: { id: ViewId; label: string; icon: typeof MessageSquare }[] = [
-  { id: "chat", label: "Rozhovor", icon: MessageSquare },
-  { id: "bots", label: "Boti", icon: Users },
-  { id: "apps", label: "Aplikace", icon: LayoutGrid },
-  { id: "pocket", label: "Kapsa", icon: Inbox },
+const NAV: { id: ViewId; icon: typeof MessageSquare }[] = [
+  { id: "chat", icon: MessageSquare },
+  { id: "bots", icon: Users },
+  { id: "apps", icon: LayoutGrid },
+  { id: "pocket", icon: Inbox },
 ];
 
 export function Shell() {
   const osChoice = usePocket((state) => state.osChoice);
   const [listOpen, setListOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     let stop = () => {};
@@ -44,8 +48,8 @@ export function Shell() {
   return (
     <div className="min-h-dvh bg-[#07080a] text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-5xl items-stretch justify-center gap-6 md:px-6 md:py-6">
-        <Phone os="ios" primary={primary} listOpen={listOpen} setListOpen={setListOpen} />
-        <Phone os="android" primary={primary} listOpen={listOpen} setListOpen={setListOpen} />
+        <Phone os="ios" primary={primary} listOpen={listOpen} setListOpen={setListOpen} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} />
+        <Phone os="android" primary={primary} listOpen={listOpen} setListOpen={setListOpen} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} />
       </div>
     </div>
   );
@@ -56,15 +60,20 @@ function Phone({
   primary,
   listOpen,
   setListOpen,
+  settingsOpen,
+  setSettingsOpen,
 }: {
   os: Os;
   primary: Os;
   listOpen: boolean;
   setListOpen: (open: boolean) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
 }) {
   const view = usePocket((state) => state.view);
   const setView = usePocket((state) => state.setView);
   const setOs = usePocket((state) => state.setOs);
+  const { m } = useI18n();
   const visible = os === primary;
 
   return (
@@ -82,19 +91,37 @@ function Phone({
             {os === "android" ? "Android" : "iOS"}
           </button>
           <span className="hidden xl:inline">{os === "android" ? "Android" : "iOS"}</span>
+          <button
+            type="button"
+            className="grid h-8 w-8 place-items-center"
+            aria-label={m.nav.settings}
+            aria-pressed={settingsOpen}
+            onClick={() => {
+              setSettingsOpen(!settingsOpen);
+              setListOpen(false);
+            }}
+          >
+            <Settings className="size-4" strokeWidth={1.75} />
+          </button>
         </span>
       </div>
       <Notice />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {view === "chat" ? <ChatView listOpen={listOpen} setListOpen={setListOpen} /> : null}
-        {view === "bots" ? <BotsView /> : null}
-        {view === "apps" ? <AppsView /> : null}
-        {view === "pocket" ? <PocketView /> : null}
+        {settingsOpen ? (
+          <SettingsView onClose={() => setSettingsOpen(false)} />
+        ) : (
+          <>
+            {view === "chat" ? <ChatView listOpen={listOpen} setListOpen={setListOpen} /> : null}
+            {view === "bots" ? <BotsView /> : null}
+            {view === "apps" ? <AppsView /> : null}
+            {view === "pocket" ? <PocketView /> : null}
+          </>
+        )}
       </div>
-      <nav className="nav-safe grid shrink-0 grid-cols-4 border-t border-line bg-surface" aria-label="Hlavní">
+      <nav className="nav-safe grid shrink-0 grid-cols-4 border-t border-line bg-surface" aria-label={m.nav.main}>
         {NAV.map((item) => {
           const Icon = item.icon;
-          const active = view === item.id;
+          const active = !settingsOpen && view === item.id;
           return (
             <button
               key={item.id}
@@ -103,6 +130,7 @@ function Phone({
               onClick={() => {
                 setView(item.id);
                 setListOpen(false);
+                setSettingsOpen(false);
               }}
               className={cn(
                 "flex min-h-14 flex-col items-center justify-center gap-1 text-xs",
@@ -110,7 +138,7 @@ function Phone({
               )}
             >
               <Icon className="size-5" strokeWidth={1.75} />
-              {item.label}
+              {m.nav[item.id]}
             </button>
           );
         })}
@@ -123,6 +151,7 @@ function Notice() {
   const notice = usePocket((state) => state.notice);
   const returnTo = usePocket((state) => state.returnTo);
   const setNotice = usePocket((state) => state.setNotice);
+  const { m } = useI18n();
   if (!notice) return null;
   return (
     <div className="mx-3 mb-2 flex min-w-0 items-start gap-2 rounded-md bg-raised px-3 py-2">
@@ -132,25 +161,26 @@ function Notice() {
           <>
             {" "}
             <a className="underline" href={returnTo}>
-              Zpět do Zkratek
+              {m.notice.back}
             </a>
           </>
         ) : null}
       </p>
       <button type="button" className="h-11 shrink-0 text-sm text-muted" onClick={() => setNotice(null)}>
-        Zavřít
+        {m.notice.close}
       </button>
     </div>
   );
 }
 
 function Clock() {
+  const { locale } = useI18n();
   const [time, setTime] = useState("");
   useEffect(() => {
-    const tick = () => setTime(new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }));
+    const tick = () => setTime(new Date().toLocaleTimeString(LOCALE_META[locale].intl, { hour: "2-digit", minute: "2-digit" }));
     tick();
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [locale]);
   return <span className="tabular-nums">{time}</span>;
 }

@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
+import { LocaleHtml } from "@/components/locale-html";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
@@ -27,11 +28,12 @@ export const Route = createRootRoute({
     ],
   }),
   component: () => (
-    <html lang="cs" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
+        <LocaleHtml />
         <PreviewHostBridge />
         <AuthProvider>
           <Outlet />

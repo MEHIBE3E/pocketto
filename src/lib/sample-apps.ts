@@ -1,11 +1,19 @@
+import { dict, LOCALE_META, type Locale } from "@/lib/i18n";
 import type { MiniApp } from "@/lib/types";
 
-const SHOP_HTML = `<!DOCTYPE html>
-<html lang="cs">
+function esc(value: string): string {
+  return value.replace(/[&<>"]/g, (ch) => (ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;"));
+}
+
+function shopHtml(locale: Locale): string {
+  const copy = dict(locale).samples.shop;
+  const lang = LOCALE_META[locale].htmlLang;
+  return `<!DOCTYPE html>
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Nákup</title>
+<title>${esc(copy.title)}</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -25,15 +33,16 @@ const SHOP_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1>Nákup</h1>
+  <h1>${esc(copy.title)}</h1>
   <form id="form">
-    <input id="text" placeholder="Přidat položku" autocomplete="off" />
-    <button type="submit">Přidat</button>
+    <input id="text" placeholder="${esc(copy.placeholder)}" autocomplete="off" />
+    <button type="submit">${esc(copy.add)}</button>
   </form>
-  <p id="empty" class="empty">Nic tu není.</p>
+  <p id="empty" class="empty">${esc(copy.empty)}</p>
   <ul id="list"></ul>
 </main>
 <script>
+const removeLabel = ${JSON.stringify(copy.remove)};
 const listEl = document.getElementById("list");
 const emptyEl = document.getElementById("empty");
 const input = document.getElementById("text");
@@ -56,7 +65,7 @@ function render() {
     const del = document.createElement("button");
     del.type = "button";
     del.className = "ghost";
-    del.textContent = "Smazat";
+    del.textContent = removeLabel;
     del.addEventListener("click", () => { items = items.filter((x) => x.id !== item.id); persist(); render(); });
     li.append(label, del);
     listEl.appendChild(li);
@@ -79,13 +88,17 @@ window.kapsa.load("items").then((saved) => {
 </script>
 </body>
 </html>`;
+}
 
-const HABIT_HTML = `<!DOCTYPE html>
-<html lang="cs">
+function habitHtml(locale: Locale): string {
+  const copy = dict(locale).samples.habits;
+  const lang = LOCALE_META[locale].htmlLang;
+  return `<!DOCTYPE html>
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Návyky</title>
+<title>${esc(copy.title)}</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -106,16 +119,17 @@ const HABIT_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1>Návyky</h1>
-  <p class="lead">Sedm dní. Nic se neposílá ven.</p>
+  <h1>${esc(copy.title)}</h1>
+  <p class="lead">${esc(copy.lead)}</p>
   <form id="form">
-    <input id="name" type="text" placeholder="Třeba sklenice vody" maxlength="40" />
-    <button type="submit">Přidat</button>
+    <input id="name" type="text" placeholder="${esc(copy.placeholder)}" maxlength="40" />
+    <button type="submit">${esc(copy.add)}</button>
   </form>
   <div id="list"></div>
 </main>
 <script>
-const labels = ["po","út","st","čt","pá","so","ne"];
+const labels = ${JSON.stringify(copy.days)};
+const removeLabel = ${JSON.stringify(copy.remove)};
 const list = document.getElementById("list");
 let habits = [];
 function render() {
@@ -130,15 +144,14 @@ function render() {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = label;
-      const active = !!habit.days[index];
-      if (active) b.className = "on";
+      if (habit.days[index]) b.className = "on";
       b.addEventListener("click", () => { habit.days[index] = !habit.days[index]; persist(); render(); });
       days.appendChild(b);
     });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "link";
-    remove.textContent = "Smazat";
+    remove.textContent = removeLabel;
     remove.addEventListener("click", () => { habits = habits.filter((item) => item.id !== habit.id); persist(); render(); });
     article.append(title, days, remove);
     list.appendChild(article);
@@ -161,13 +174,17 @@ window.kapsa.load("habits").then((saved) => {
 </script>
 </body>
 </html>`;
+}
 
-const FOCUS_HTML = `<!DOCTYPE html>
-<html lang="cs">
+function focusHtml(locale: Locale): string {
+  const copy = dict(locale).samples.focus;
+  const lang = LOCALE_META[locale].htmlLang;
+  return `<!DOCTYPE html>
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Soustředění</title>
+<title>${esc(copy.title)}</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -181,12 +198,14 @@ const FOCUS_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1>Soustředění</h1>
+  <h1>${esc(copy.title)}</h1>
   <p id="time" class="time">25:00</p>
-  <button id="toggle" type="button">Spustit</button>
-  <button id="reset" class="ghost" type="button">Reset</button>
+  <button id="toggle" type="button">${esc(copy.start)}</button>
+  <button id="reset" class="ghost" type="button">${esc(copy.reset)}</button>
 </main>
 <script>
+const startLabel = ${JSON.stringify(copy.start)};
+const pauseLabel = ${JSON.stringify(copy.pause)};
 const LENGTH = 25 * 60;
 let left = LENGTH;
 let timer = null;
@@ -196,7 +215,7 @@ function paint() {
   const m = String(Math.floor(left / 60)).padStart(2, "0");
   const s = String(left % 60).padStart(2, "0");
   timeEl.textContent = m + ":" + s;
-  toggle.textContent = timer ? "Pauza" : "Spustit";
+  toggle.textContent = timer ? pauseLabel : startLabel;
 }
 function persist() { window.kapsa.save("left", left); }
 toggle.addEventListener("click", () => {
@@ -222,35 +241,53 @@ window.kapsa.load("left").then((saved) => {
 </script>
 </body>
 </html>`;
+}
 
 const createdAt = Date.UTC(2026, 11, 8);
 
-export const SAMPLE_APPS: MiniApp[] = [
-  {
-    id: "app-shop",
-    name: "Nákup",
-    description: "Seznam, který zůstane v tomto prohlížeči.",
-    html: SHOP_HTML,
-    pinned: true,
-    builtin: true,
-    createdAt,
-  },
-  {
-    id: "app-habits",
-    name: "Návyky",
-    description: "Týdenní mřížka. Bez účtu.",
-    html: HABIT_HTML,
-    pinned: false,
-    builtin: true,
-    createdAt: createdAt + 1,
-  },
-  {
-    id: "app-focus",
-    name: "Soustředění",
-    description: "Dvacet pět minut ticha.",
-    html: FOCUS_HTML,
-    pinned: false,
-    builtin: true,
-    createdAt: createdAt + 2,
-  },
-];
+export function sampleApps(locale: Locale | string = "en"): MiniApp[] {
+  const language: Locale = locale === "cs" ? "cs" : "en";
+  const copy = dict(language).samples;
+  return [
+    {
+      id: "app-shop",
+      name: copy.shop.name,
+      description: copy.shop.description,
+      html: shopHtml(language),
+      pinned: true,
+      builtin: true,
+      createdAt,
+    },
+    {
+      id: "app-habits",
+      name: copy.habits.name,
+      description: copy.habits.description,
+      html: habitHtml(language),
+      pinned: false,
+      builtin: true,
+      createdAt: createdAt + 1,
+    },
+    {
+      id: "app-focus",
+      name: copy.focus.name,
+      description: copy.focus.description,
+      html: focusHtml(language),
+      pinned: false,
+      builtin: true,
+      createdAt: createdAt + 2,
+    },
+  ];
+}
+
+export const SAMPLE_APPS: MiniApp[] = sampleApps("en");
+
+export function presentSample(app: MiniApp, locale: Locale | string): MiniApp {
+  if (!app.builtin) return app;
+  const localized = sampleApps(locale).find((item) => item.id === app.id);
+  if (!localized) return app;
+  return { ...app, name: localized.name, description: localized.description, html: localized.html };
+}
+
+export function sampleName(id: string, locale: Locale | string): string | null {
+  return sampleApps(locale).find((item) => item.id === id)?.name ?? null;
+}

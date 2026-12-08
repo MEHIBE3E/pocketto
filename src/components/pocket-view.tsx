@@ -6,26 +6,26 @@ import { SiriPanel } from "@/components/siri-panel";
 import { Button, Field, TextArea, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { usePocket } from "@/lib/store";
+import { useI18n } from "@/lib/use-i18n";
 import type { Caps, PocketTab } from "@/lib/types";
 
 export function PocketView() {
   const os = useContext(OsContext);
   const tab = usePocket((state) => state.pocketTab);
   const setTab = usePocket((state) => state.setPocketTab);
+  const { m } = useI18n();
   const tabs: { id: PocketTab; label: string }[] = [
-    { id: "reminders", label: "Připomínky" },
-    { id: "notes", label: "Poznámky" },
-    { id: "calendar", label: "Kalendář" },
-    { id: "siri", label: os === "ios" ? "Siri" : "Auto" },
-    { id: "caps", label: "Schopnosti" },
+    { id: "reminders", label: m.pocket.reminders },
+    { id: "notes", label: m.pocket.notes },
+    { id: "calendar", label: m.pocket.calendar },
+    { id: "siri", label: os === "ios" ? m.pocket.siri : m.pocket.auto },
+    { id: "caps", label: m.pocket.caps },
   ];
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <header className="shrink-0 border-b border-line px-4 py-3">
-        <h1 className="os-title font-medium">Kapsa</h1>
-        <p className="text-sm text-faint">
-          {os === "ios" ? "Siri sem mluví přes Zkratky. Data zůstávají tady." : "Všechno tady zůstává v tomto prohlížeči."}
-        </p>
+        <h1 className="os-title font-medium">{m.pocket.title}</h1>
+        <p className="text-sm text-faint">{os === "ios" ? m.pocket.iosLead : m.pocket.otherLead}</p>
       </header>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4">
@@ -61,6 +61,7 @@ function Reminders() {
   const deleteReminder = usePocket((state) => state.deleteReminder);
   const [title, setTitle] = useState("");
   const [when, setWhen] = useState("");
+  const { m } = useI18n();
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,17 +75,17 @@ function Reminders() {
           setWhen("");
         }}
       >
-        <Field label="Připomínka">
-          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Zavolat zubaři" />
+        <Field label={m.pocket.reminder}>
+          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder={m.pocket.reminderPlaceholder} />
         </Field>
-        <Field label="Kdy">
-          <TextInput value={when} onChange={(event) => setWhen(event.target.value)} placeholder="pátek 10:00" />
+        <Field label={m.pocket.when}>
+          <TextInput value={when} onChange={(event) => setWhen(event.target.value)} placeholder={m.pocket.whenPlaceholder} />
         </Field>
         <Button type="submit" variant="primary" className="self-start" disabled={!title.trim()}>
-          Přidat
+          {m.pocket.add}
         </Button>
       </form>
-      {reminders.length === 0 ? <p className="text-sm text-faint">Žádná připomínka.</p> : null}
+      {reminders.length === 0 ? <p className="text-sm text-faint">{m.pocket.noReminder}</p> : null}
       <ul className="flex flex-col">
         {reminders.map((item) => (
           <li key={item.id} className="flex items-center gap-3 border-t border-line py-1">
@@ -103,7 +104,7 @@ function Reminders() {
               </span>
             </button>
             <Button variant="ghost" onClick={() => deleteReminder(item.id)}>
-              Smazat
+              {m.pocket.delete}
             </Button>
           </li>
         ))}
@@ -118,6 +119,7 @@ function Notes() {
   const deleteNote = usePocket((state) => state.deleteNote);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const { m } = useI18n();
 
   return (
     <div className="flex flex-col gap-4">
@@ -131,24 +133,24 @@ function Notes() {
           setBody("");
         }}
       >
-        <Field label="Název">
-          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Nákup na víkend" />
+        <Field label={m.pocket.noteTitle}>
+          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder={m.pocket.noteTitlePlaceholder} />
         </Field>
-        <Field label="Text">
-          <TextArea value={body} onChange={(event) => setBody(event.target.value)} placeholder="chleba a máslo" />
+        <Field label={m.pocket.noteBody}>
+          <TextArea value={body} onChange={(event) => setBody(event.target.value)} placeholder={m.pocket.noteBodyPlaceholder} />
         </Field>
         <Button type="submit" variant="primary" className="self-start" disabled={!title.trim() && !body.trim()}>
-          Uložit
+          {m.pocket.save}
         </Button>
       </form>
-      {notes.length === 0 ? <p className="text-sm text-faint">Žádná poznámka.</p> : null}
+      {notes.length === 0 ? <p className="text-sm text-faint">{m.pocket.noNote}</p> : null}
       <ul className="flex flex-col gap-3">
         {notes.map((note) => (
           <li key={note.id} className="rounded-lg border border-line p-3">
             <p className="font-medium">{note.title}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{note.body}</p>
             <Button variant="ghost" className="mt-2 px-0" onClick={() => deleteNote(note.id)}>
-              Smazat
+              {m.pocket.delete}
             </Button>
           </li>
         ))}
@@ -164,6 +166,7 @@ function Calendar() {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const { m } = useI18n();
 
   return (
     <div className="flex flex-col gap-4">
@@ -176,22 +179,22 @@ function Calendar() {
           setTitle("");
         }}
       >
-        <Field label="Událost">
-          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Vlak do Brna" />
+        <Field label={m.pocket.event}>
+          <TextInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder={m.pocket.eventPlaceholder} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Den">
+          <Field label={m.pocket.day}>
             <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </Field>
-          <Field label="Čas">
+          <Field label={m.pocket.time}>
             <TextInput type="time" value={time} onChange={(event) => setTime(event.target.value)} />
           </Field>
         </div>
         <Button type="submit" variant="primary" className="self-start" disabled={!title.trim()}>
-          Přidat
+          {m.pocket.add}
         </Button>
       </form>
-      {events.length === 0 ? <p className="text-sm text-faint">Žádná událost.</p> : null}
+      {events.length === 0 ? <p className="text-sm text-faint">{m.pocket.noEvent}</p> : null}
       <ul className="flex flex-col">
         {events.map((item) => (
           <li key={item.id} className="flex items-center gap-3 border-t border-line py-2">
@@ -202,7 +205,7 @@ function Calendar() {
               </span>
             </span>
             <Button variant="ghost" onClick={() => deleteEvent(item.id)}>
-              Smazat
+              {m.pocket.delete}
             </Button>
           </li>
         ))}
@@ -211,21 +214,21 @@ function Calendar() {
   );
 }
 
-const CAP_FIELDS: { key: keyof Caps; label: string; hint: string }[] = [
-  { key: "reminders", label: "Připomínky", hint: "Agent smí ukládat a odškrtávat připomínky." },
-  { key: "notes", label: "Poznámky", hint: "Agent smí ukládat poznámky." },
-  { key: "calendar", label: "Kalendář", hint: "Agent smí přidávat události." },
-  { key: "miniapps", label: "Miniaplikace", hint: "Agent smí složit malou HTML aplikaci." },
-];
-
 function Capabilities() {
   const caps = usePocket((state) => state.caps);
   const setCap = usePocket((state) => state.setCap);
   const resetLocal = usePocket((state) => state.resetLocal);
+  const { m } = useI18n();
+  const fields: { key: keyof Caps; label: string; hint: string }[] = [
+    { key: "reminders", label: m.pocket.capReminders, hint: m.pocket.capRemindersHint },
+    { key: "notes", label: m.pocket.capNotes, hint: m.pocket.capNotesHint },
+    { key: "calendar", label: m.pocket.capCalendar, hint: m.pocket.capCalendarHint },
+    { key: "miniapps", label: m.pocket.capApps, hint: m.pocket.capAppsHint },
+  ];
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted">Všechno zůstává v tomto prohlížeči. Vypnutou schopnost agent přeskočí.</p>
-      {CAP_FIELDS.map((field) => (
+      <p className="text-sm text-muted">{m.pocket.capsLead}</p>
+      {fields.map((field) => (
         <label key={field.key} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
           <span>
             <span className="block text-sm">{field.label}</span>
@@ -242,7 +245,7 @@ function Capabilities() {
         </label>
       ))}
       <Button variant="danger" className="self-start" onClick={() => resetLocal()}>
-        Smazat místní data
+        {m.pocket.reset}
       </Button>
     </div>
   );

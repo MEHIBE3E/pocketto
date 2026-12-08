@@ -1,6 +1,9 @@
+import { dict, fill } from "@/lib/i18n";
+import { presentSample } from "@/lib/sample-apps";
 import type { Caps, PocketData } from "@/lib/types";
 
-export function pocketContext(data: PocketData, caps: Caps): string {
+export function pocketContext(data: PocketData, caps: Caps, locale: string = "en"): string {
+  const copy = dict(locale).context;
   const reminders = data.reminders
     .slice(0, 12)
     .map((item) => `- [${item.done ? "x" : " "}] ${item.title}${item.when ? ` — ${item.when}` : ""}`)
@@ -11,30 +14,30 @@ export function pocketContext(data: PocketData, caps: Caps): string {
     .join("\n");
   const events = data.events
     .slice(0, 12)
-    .map((event) => `- ${event.date || "bez data"} ${event.time} ${event.title}`.trim())
+    .map((event) => `- ${event.date || copy.noDate} ${event.time} ${event.title}`.trim())
     .join("\n");
   const apps = data.apps
     .slice(0, 12)
-    .map((app) => `- ${app.name}`)
+    .map((app) => `- ${presentSample(app, locale).name}`)
     .join("\n");
   const off = [
-    !caps.reminders ? "připomínky" : "",
-    !caps.notes ? "poznámky" : "",
-    !caps.calendar ? "kalendář" : "",
-    !caps.miniapps ? "miniaplikace" : "",
+    !caps.reminders ? copy.capReminders : "",
+    !caps.notes ? copy.capNotes : "",
+    !caps.calendar ? copy.capCalendar : "",
+    !caps.miniapps ? copy.capApps : "",
   ].filter(Boolean);
 
   return [
-    "Připomínky:",
-    reminders || "- žádné",
-    "Poznámky:",
-    notes || "- žádné",
-    "Události:",
-    events || "- žádné",
-    "Miniaplikace:",
-    apps || "- žádné",
-    off.length ? `Vypnuto: ${off.join(", ")}.` : "Všechny místní schopnosti jsou zapnuté.",
-    "Věty bez placení: připomeň, poznámka, událost, přehled, otevři nákup. Na iOS je Siri napojená přes Zkratky.",
+    copy.reminders,
+    reminders || `- ${copy.none}`,
+    copy.notes,
+    notes || `- ${copy.none}`,
+    copy.events,
+    events || `- ${copy.none}`,
+    copy.apps,
+    apps || `- ${copy.none}`,
+    off.length ? fill(copy.off, { items: off.join(", ") }) : copy.allOn,
+    copy.freePhrases,
   ]
     .join("\n")
     .slice(0, 3500);

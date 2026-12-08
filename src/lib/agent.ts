@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { interpret } from "@/lib/commands";
+import { dict, fill, type Locale } from "@/lib/i18n";
+import { sampleName } from "@/lib/sample-apps";
 import type { AgentCall, AgentResult, TurnInput } from "@/lib/types";
 
 const TOOL_NAMES = new Set([
@@ -10,85 +12,91 @@ const TOOL_NAMES = new Set([
   "build_mini_app",
 ]);
 
-const CATALOG: Record<string, object> = {
-  create_reminder: {
-    type: "function",
-    function: {
-      name: "create_reminder",
-      description: "Uloží připomínku do místní kapsy v prohlížeči.",
-      parameters: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          title: { type: "string" },
-          when: { type: "string", description: "Kdy, volným textem. Třeba zítra 9:00." },
+function languageOf(value: unknown): Locale {
+  return value === "cs" ? "cs" : "en";
+}
+
+function catalog(locale: Locale): Record<string, object> {
+  const copy = dict(locale).tools;
+  return {
+    create_reminder: {
+      type: "function",
+      function: {
+        name: "create_reminder",
+        description: copy.createReminder.description,
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            title: { type: "string" },
+            when: { type: "string", description: copy.createReminder.when },
+          },
+          required: ["title"],
         },
-        required: ["title"],
       },
     },
-  },
-  complete_reminder: {
-    type: "function",
-    function: {
-      name: "complete_reminder",
-      description: "Označí připomínku jako hotovou.",
-      parameters: {
-        type: "object",
-        additionalProperties: false,
-        properties: { title: { type: "string" }, id: { type: "string" } },
-        required: ["title"],
-      },
-    },
-  },
-  create_note: {
-    type: "function",
-    function: {
-      name: "create_note",
-      description: "Uloží poznámku do místní kapsy.",
-      parameters: {
-        type: "object",
-        additionalProperties: false,
-        properties: { title: { type: "string" }, body: { type: "string" } },
-        required: ["title", "body"],
-      },
-    },
-  },
-  create_event: {
-    type: "function",
-    function: {
-      name: "create_event",
-      description: "Uloží událost do místního kalendáře.",
-      parameters: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          title: { type: "string" },
-          date: { type: "string", description: "YYYY-MM-DD" },
-          time: { type: "string", description: "HH:MM" },
+    complete_reminder: {
+      type: "function",
+      function: {
+        name: "complete_reminder",
+        description: copy.completeReminder.description,
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: { title: { type: "string" }, id: { type: "string" } },
+          required: ["title"],
         },
-        required: ["title", "date"],
       },
     },
-  },
-  build_mini_app: {
-    type: "function",
-    function: {
-      name: "build_mini_app",
-      description:
-        "Uloží jednu malou samostatnou HTML aplikaci. Bez externích URL. Trvalá data jen přes window.kapsa.save(key, value) a window.kapsa.load(key), které doplní hostitel.",
-      parameters: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          name: { type: "string" },
-          description: { type: "string" },
-          html: { type: "string", description: "Celý HTML dokument, ideálně pod 5000 znaků." },
+    create_note: {
+      type: "function",
+      function: {
+        name: "create_note",
+        description: copy.createNote.description,
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: { title: { type: "string" }, body: { type: "string" } },
+          required: ["title", "body"],
         },
-        required: ["name", "html"],
       },
     },
-  },
-};
+    create_event: {
+      type: "function",
+      function: {
+        name: "create_event",
+        description: copy.createEvent.description,
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            title: { type: "string" },
+            date: { type: "string", description: copy.createEvent.date },
+            time: { type: "string", description: copy.createEvent.time },
+          },
+          required: ["title", "date"],
+        },
+      },
+    },
+    build_mini_app: {
+      type: "function",
+      function: {
+        name: "build_mini_app",
+        description: copy.buildMiniApp.description,
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            name: { type: "string" },
+            description: { type: "string" },
+            html: { type: "string", description: copy.buildMiniApp.html },
+          },
+          required: ["name", "html"],
+        },
+      },
+    },
+  };
+}
 
 const hits: number[] = [];
 
@@ -154,16 +162,18 @@ function parseTurn(input: unknown): TurnInput | null {
     context: clip(raw.context, 3500),
     tools,
     toolRound,
+    locale: languageOf(raw.locale),
   };
 }
 
 function localTurn(input: TurnInput): AgentResult {
+  const copy = dict(input.locale).agent;
   if (input.toolRound) {
-    const text = input.toolRound.results.map((result) => result.content).filter(Boolean).join(" ") || "Uloženo.";
+    const text = input.toolRound.results.map((result) => result.content).filter(Boolean).join(" ") || copy.saved;
     return { ok: true, kind: "message", text };
   }
   const last = [...input.history].reverse().find((item) => item.role === "user")?.content ?? "";
-  const intent = interpret(last);
+  const intent = interpret(last, input.locale);
   const call = (name: string, args: Record<string, unknown>): AgentResult => ({
     ok: true,
     kind: "tools",
@@ -180,35 +190,29 @@ function localTurn(input: TurnInput): AgentResult {
     return call("create_event", { title: intent.title, date: intent.date, time: intent.time });
   }
   if (intent.kind === "overview") {
-    return { ok: true, kind: "message", text: input.context || "Kapsa je prázdná." };
+    return { ok: true, kind: "message", text: input.context || copy.emptyPocket };
   }
   if (intent.kind === "app") {
-    return { ok: true, kind: "message", text: `${intent.name} je v záložce Aplikace. Ze Siri ji otevře věta „Otevři ${intent.name.toLowerCase()}“.` };
+    const name = sampleName(intent.id, input.locale) ?? intent.id;
+    return { ok: true, kind: "message", text: fill(copy.appWhere, { name, open: name.toLowerCase() }) };
   }
-  if (/miniaplikac/i.test(last)) {
-    return {
-      ok: true,
-      kind: "message",
-      text: "Novou miniaplikaci složím, když je na serveru XAI_API_KEY. Ukázky Nákup, Návyky a Soustředění už v Aplikacích jsou.",
-    };
+  if (/miniaplikac|mini-?\s?app/i.test(last)) {
+    return { ok: true, kind: "message", text: copy.needKey };
   }
-  return {
-    ok: true,
-    kind: "message",
-    text: "Bez modelu na serveru umím věty do kapsy: připomeň, poznámka, událost, co mám dnes. Delší rozhovor běží, když nasazení dostane XAI_API_KEY.",
-  };
+  return { ok: true, kind: "message", text: copy.offline };
 }
 
 function systemText(input: TurnInput): string {
+  const copy = dict(input.locale).agent;
   const roster =
     input.persona.kind === "team"
       ? input.persona.roster.map((bot) => `${bot.name} (${bot.role}): ${bot.brief}`).join("\n")
       : "";
   return [
-    `Jsi ${input.persona.name}, role ${input.persona.role || "agent"}.`,
+    fill(copy.youAre, { name: input.persona.name, role: input.persona.role || "agent" }),
     input.persona.brief,
-    roster ? `Tým:\n${roster}` : "",
-    "Odpovídej česky a krátce. Nic neukládej slovy, jen nástrojem. Neodkazuj na kredity ani předplatné.",
+    roster ? `${copy.team}\n${roster}` : "",
+    copy.reply,
     input.context,
   ]
     .filter(Boolean)
@@ -234,7 +238,7 @@ async function remoteTurn(input: TurnInput, key: string): Promise<AgentResult> {
       messages.push({ role: "tool", tool_call_id: result.id, content: result.content });
     }
   }
-  const tools = input.tools.map((name) => CATALOG[name]).filter(Boolean);
+  const tools = input.tools.map((name) => catalog(languageOf(input.locale))[name]).filter(Boolean);
   const response = await fetch("https://api.x.ai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -251,7 +255,10 @@ async function remoteTurn(input: TurnInput, key: string): Promise<AgentResult> {
   });
   if (!response.ok) {
     const detail = await response.text();
-    return { ok: false, error: `Model neodpověděl (${response.status}). ${detail.slice(0, 180)}` };
+    return {
+      ok: false,
+      error: fill(dict(input.locale).agent.modelStatus, { status: response.status, detail: detail.slice(0, 180) }),
+    };
   }
   const payload = (await response.json()) as {
     choices?: Array<{
@@ -272,23 +279,24 @@ async function remoteTurn(input: TurnInput, key: string): Promise<AgentResult> {
     .filter((call) => call.name)
     .slice(0, 4);
   if (calls.length) return { ok: true, kind: "tools", text, calls };
-  return { ok: true, kind: "message", text: text || "Hotovo." };
+  return { ok: true, kind: "message", text: text || dict(input.locale).agent.done };
 }
 
 export const agentTurn = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const parsed = parseTurn(input);
-    if (!parsed) throw new Error("Neplatný požadavek.");
+    if (!parsed) throw new Error(dict(languageOf((input as { locale?: unknown } | null)?.locale)).agent.invalid);
     return parsed;
   })
   .handler(async ({ data }): Promise<AgentResult> => {
-    if (!allowCall()) return { ok: false, error: "Příliš mnoho požadavků. Zkus to za chvíli." };
+    const copy = dict(data.locale).agent;
+    if (!allowCall()) return { ok: false, error: copy.rate };
     const key = process.env.XAI_API_KEY?.trim();
     if (!key) return localTurn(data);
     try {
       return await remoteTurn(data, key);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Model se neozval.";
+      const message = error instanceof Error ? error.message : copy.modelSilent;
       return { ok: false, error: message };
     }
   });
