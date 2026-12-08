@@ -397,14 +397,14 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               })}
             </div>
             {PROVIDER_IDS.map((id) => (
-              <Field key={id} label={`${providerTitle(id, m.settings)} — ${m.settings.modelKey}`}>
+              <Field key={id} label={`${providerTitle(id, m.settings)} — ${m.settings.apiKeyLabel}`}>
                 <div className="flex flex-col gap-2">
                   <TextInput
                     type="password"
                     autoComplete="off"
                     value={keyDrafts[id]}
                     onChange={(event) => setKeyDrafts((current) => ({ ...current, [id]: event.target.value }))}
-                    placeholder={id === "xai" ? m.settings.modelKeyPlaceholder : m.settings.modelKey}
+                    placeholder={id === "xai" ? m.settings.modelKeyPlaceholder : m.settings.apiKeyLabel}
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button

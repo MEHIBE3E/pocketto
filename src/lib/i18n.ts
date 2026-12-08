@@ -282,6 +282,7 @@ export type Dict = {
     deploy: string;
     deployHint: string;
     modelKey: string;
+    apiKeyLabel: string;
     modelKeyHint: string;
     modelKeyPlaceholder: string;
     modelKeySave: string;
@@ -701,6 +702,7 @@ const en: Dict = {
     deploy: "Model chat",
     deployHint: "Longer replies can use a server key, or your own xAI API key stored only on this device.",
     modelKey: "xAI API key",
+    apiKeyLabel: "API key",
     modelKeyHint: "Optional. Stored only in this browser or app. Calls api.x.ai directly from the device.",
     modelKeyPlaceholder: "xai-…",
     modelKeySave: "Save key",
@@ -1164,6 +1166,7 @@ const cs: Dict = {
     deploy: "Modelový chat",
     deployHint: "Delší odpovědi můžou použít serverový klíč, nebo vlastní xAI API klíč uložený jen na tomto zařízení.",
     modelKey: "xAI API klíč",
+    apiKeyLabel: "API klíč",
     modelKeyHint: "Volitelné. Ukládá se jen v tomto prohlížeči nebo aplikaci. Volá api.x.ai přímo ze zařízení.",
     modelKeyPlaceholder: "xai-…",
     modelKeySave: "Uložit klíč",
