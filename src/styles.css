@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Capacitor Vite root is ./capacitor — scan app sources for utility classes. */
+@source "./**/*.{ts,tsx}";
+
 @theme {
   --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-sans: "Instrument Sans", "Avenir Next", "Segoe UI", sans-serif;

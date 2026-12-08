@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { resolveWhen } from "@/lib/commands";
 import { DEFAULT_BOTS } from "@/lib/bots";
 import { dict, isLocale, LOCALE_META, type Locale } from "@/lib/i18n";
+import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
 import type { PocketBackup } from "@/lib/backup";
 import { nextReminderAt } from "@/lib/reminders";
@@ -46,6 +47,7 @@ type Persisted = {
   theme: ThemeMode;
   defaultBotId: string | null;
   xaiApiKey: string;
+  xaiModel: string;
 };
 
 type PocketState = Persisted & {
@@ -83,6 +85,7 @@ type PocketState = Persisted & {
   setTheme: (theme: ThemeMode) => void;
   setDefaultBotId: (defaultBotId: string | null) => void;
   setXaiApiKey: (xaiApiKey: string) => void;
+  setXaiModel: (xaiModel: string) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
   restoreSamples: () => void;
   resetLocal: () => void;
@@ -117,6 +120,7 @@ function fresh(): Persisted {
     theme: "system",
     defaultBotId: null,
     xaiApiKey: "",
+    xaiModel: DEFAULT_XAI_MODEL,
   };
 }
 
@@ -359,6 +363,7 @@ export const usePocket = create<PocketState>()(
       setTheme: (theme) => set({ theme }),
       setDefaultBotId: (defaultBotId) => set({ defaultBotId }),
       setXaiApiKey: (xaiApiKey) => set({ xaiApiKey: xaiApiKey.trim().slice(0, 200) }),
+      setXaiModel: (xaiModel) => set({ xaiModel: xaiModel.trim().slice(0, 80) || DEFAULT_XAI_MODEL }),
       saveAppData: (appId, key, value) =>
         set((state) => ({
           appData: {
@@ -397,6 +402,7 @@ export const usePocket = create<PocketState>()(
           theme: state.theme,
           defaultBotId: state.defaultBotId,
           xaiApiKey: state.xaiApiKey,
+          xaiModel: state.xaiModel,
         };
       },
       importBackup: (data) =>
@@ -436,6 +442,7 @@ export const usePocket = create<PocketState>()(
         theme: state.theme,
         defaultBotId: state.defaultBotId,
         xaiApiKey: state.xaiApiKey,
+        xaiModel: state.xaiModel,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
@@ -454,6 +461,7 @@ export const usePocket = create<PocketState>()(
           theme: isTheme(saved.theme) ? saved.theme : "system",
           defaultBotId: typeof saved.defaultBotId === "string" || saved.defaultBotId === null ? saved.defaultBotId : null,
           xaiApiKey: typeof saved.xaiApiKey === "string" ? saved.xaiApiKey : "",
+          xaiModel: typeof saved.xaiModel === "string" && saved.xaiModel.trim() ? saved.xaiModel.trim().slice(0, 80) : DEFAULT_XAI_MODEL,
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
             ...item,
             repeat: item.repeat ?? "none",

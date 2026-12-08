@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Build a signed Pocketto release AAB from local Capacitor assets (no remote URL).
+# Build a Pocketto release AAB from local Capacitor assets (no remote URL).
+# Default: UNSIGNED (Play upload key is held outside this agent).
+# Optional signed build: set POCKETTO_KEYSTORE_DIR to a folder with keystore.properties + .jks
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -8,41 +10,37 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-STORE_DIR="${POCKETTO_KEYSTORE_DIR:-/cursor/stores/bc-a86b3f22-6967-4ff1-bac4-62fef56cb215/media/android/play-upload}"
-PROPS="$STORE_DIR/keystore.properties"
-
-if [[ ! -f "$PROPS" ]]; then
-  echo "Missing keystore properties at $PROPS"
-  exit 1
-fi
-
-# Point the Android module at the Agent Store keystore (never commit this file).
+VERSION_NAME="${POCKETTO_VERSION_NAME:-1.1.0}"
 mkdir -p android/keystore
-cp -f "$PROPS" android/keystore/keystore.properties
-# Rewrite storeFile to an absolute path inside the properties file copy.
-python3 - <<PY
+rm -f android/keystore/keystore.properties
+
+if [[ -n "${POCKETTO_KEYSTORE_DIR:-}" && -f "${POCKETTO_KEYSTORE_DIR}/keystore.properties" ]]; then
+  echo "Signing with keystore from $POCKETTO_KEYSTORE_DIR"
+  cp -f "$POCKETTO_KEYSTORE_DIR/keystore.properties" android/keystore/keystore.properties
+  python3 - <<PY
 from pathlib import Path
 props = Path("android/keystore/keystore.properties")
+store_dir = Path("$POCKETTO_KEYSTORE_DIR")
 text = props.read_text()
-store = Path("$STORE_DIR") / "pocketto-upload.jks"
 lines = []
 for line in text.splitlines():
     if line.startswith("storeFile="):
-        lines.append(f"storeFile={store}")
+        name = line.split("=", 1)[1].strip()
+        path = store_dir / Path(name).name
+        lines.append(f"storeFile={path}")
     else:
         lines.append(line)
-props.write_text("\\n".join(lines) + "\\n")
-print(f"Using keystore {store}")
+props.write_text("\n".join(lines) + "\n")
+print("Using", Path(lines[0].split("=",1)[1]) if False else "configured keystore")
 PY
+else
+  echo "Building UNSIGNED release AAB (no POCKETTO_KEYSTORE_DIR)."
+fi
 
 npm run build:capacitor
 
-# Guard: Capacitor must not ship a remote server URL.
 python3 - <<'PY'
-import json
 from pathlib import Path
-cfg = json.loads(Path("android/app/src/main/assets/capacitor.config.json").read_text()) if Path("android/app/src/main/assets/capacitor.config.json").exists() else {}
-# Before sync the file may be stale; check source config and built www.
 src = Path("capacitor.config.ts").read_text()
 if "server.url" in src or "POCKETTO_START_URL" in src:
     raise SystemExit("capacitor.config.ts still references a remote server URL")
@@ -57,7 +55,6 @@ PY
 
 npx cap sync android
 
-# Re-check synced config
 python3 - <<'PY'
 import json
 from pathlib import Path
@@ -71,9 +68,13 @@ PY
 
 cd android
 ./gradlew :app:bundleRelease --no-daemon
-OUT="$ROOT/artifacts/pocketto-1.0.0.aab"
-mkdir -p "$ROOT/artifacts"
+OUT_DIR="$ROOT/artifacts"
+mkdir -p "$OUT_DIR"
+if [[ -f keystore/keystore.properties ]]; then
+  OUT="$OUT_DIR/pocketto-${VERSION_NAME}.aab"
+else
+  OUT="$OUT_DIR/pocketto-${VERSION_NAME}-unsigned.aab"
+fi
 cp -f app/build/outputs/bundle/release/app-release.aab "$OUT"
-cp -f "$OUT" "$STORE_DIR/pocketto-1.0.0.aab"
 echo "AAB ready: $OUT"
-echo "Also copied to: $STORE_DIR/pocketto-1.0.0.aab"
+rm -f keystore/keystore.properties

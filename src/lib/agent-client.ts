@@ -1,5 +1,6 @@
 import { languageOf, localTurn, parseTurn, remoteTurn } from "@/lib/agent-core";
 import { dict } from "@/lib/i18n";
+import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { usePocket } from "@/lib/store";
 import type { AgentResult, TurnInput } from "@/lib/types";
 
@@ -17,8 +18,9 @@ export async function runAgentTurn(
   const parsed = parseTurn(input) ?? input;
   const localKey = usePocket.getState().xaiApiKey?.trim();
   if (localKey) {
+    const model = usePocket.getState().xaiModel?.trim() || DEFAULT_XAI_MODEL;
     try {
-      return await remoteTurn(parsed, localKey, "grok-4");
+      return await remoteTurn(parsed, localKey, model);
     } catch (error) {
       const message = error instanceof Error ? error.message : dict(languageOf(parsed.locale)).agent.modelSilent;
       return { ok: false, error: message };

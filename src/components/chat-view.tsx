@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, Trash2 } from "lucide-react";
 import { Markdown } from "@/components/markdown";
+import { ModelPicker } from "@/components/model-picker";
 import { Button, TextArea } from "@/components/ui";
 import { presentBot } from "@/lib/bots";
 import { fill, LOCALE_META, type Locale } from "@/lib/i18n";
@@ -131,6 +132,8 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   const chats = usePocket((state) => state.chats);
   const activeId = usePocket((state) => state.activeChatId);
   const bots = usePocket((state) => state.bots);
+  const xaiApiKey = usePocket((state) => state.xaiApiKey);
+  const xaiModel = usePocket((state) => state.xaiModel);
   const busyId = useRun((state) => state.busyChatId);
   const chat: Chat | undefined = chats.find((item) => item.id === activeId);
   const { locale, m } = useI18n();
@@ -140,6 +143,7 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const busy = Boolean(busyId);
+  const showModel = Boolean(xaiApiKey.trim());
 
   useEffect(() => {
     const node = scroller.current;
@@ -160,10 +164,13 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
         <button type="button" className="grid h-11 w-11 place-items-center" aria-label={m.chat.list} onClick={() => setListOpen(true)}>
           <Menu className="size-5" strokeWidth={1.75} />
         </button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{titled ? chat?.title : name}</p>
-          <p className="truncate text-sm text-faint">{titled ? `${name} · ${m.chat.free}` : m.chat.freeHere}</p>
+          <p className="truncate text-sm text-faint">
+            {showModel ? `${m.chat.model}: ${xaiModel}` : titled ? `${name} · ${m.chat.free}` : m.chat.freeHere}
+          </p>
         </div>
+        {showModel ? <ModelPicker compact /> : null}
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">

@@ -7,6 +7,7 @@ import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
 import { cn } from "@/lib/cn";
 import type { ThemeMode } from "@/lib/types";
+import { ModelPicker } from "@/components/model-picker";
 import { Button, Field, TextInput } from "@/components/ui";
 
 type BeforeInstallPromptEvent = Event & {
@@ -286,6 +287,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
                 {m.settings.modelKeyClear}
               </Button>
             </div>
+            <ModelPicker />
           </section>
         </div>
       </div>

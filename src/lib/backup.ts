@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from "@/lib/i18n";
+import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import type {
   AutoPrefs,
   Bot,
@@ -43,6 +44,7 @@ export type PocketBackup = {
     theme: ThemeMode;
     defaultBotId: string | null;
     xaiApiKey: string;
+    xaiModel: string;
   };
 };
 
@@ -118,6 +120,7 @@ export function parseBackup(raw: string): PocketBackup["data"] {
     theme: typeof theme === "string" && THEMES.has(theme) ? (theme as ThemeMode) : "system",
     defaultBotId: typeof data.defaultBotId === "string" || data.defaultBotId === null ? (data.defaultBotId as string | null) : null,
     xaiApiKey: typeof data.xaiApiKey === "string" ? data.xaiApiKey.slice(0, 200) : "",
+    xaiModel: typeof data.xaiModel === "string" && data.xaiModel.trim() ? data.xaiModel.trim().slice(0, 80) : DEFAULT_XAI_MODEL,
   };
 }
 

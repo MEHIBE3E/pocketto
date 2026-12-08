@@ -62,6 +62,8 @@ export type Dict = {
     stop: string;
     send: string;
     yesterday: string;
+    model: string;
+    modelSwitch: string;
     suggestions: { ada: string[]; milo: string[]; nora: string[]; leos: string[]; team: string[]; kapsa: string[] };
   };
   bots: {
@@ -221,6 +223,22 @@ export type Dict = {
     modelKeyClear: string;
     modelKeySaved: string;
     modelKeyCleared: string;
+    modelPick: string;
+    modelPickHint: string;
+    modelCustom: string;
+    modelCustomPlaceholder: string;
+    modelCustomUse: string;
+    modelRefresh: string;
+    modelFromApi: string;
+    modelFromBuiltin: string;
+    modelFetchFailed: string;
+    modelDesc: {
+      flagship: string;
+      balanced: string;
+      fast: string;
+      latest: string;
+      custom: string;
+    };
   };
   launch: {
     done: string;
@@ -322,6 +340,8 @@ const en: Dict = {
     stop: "Stop",
     send: "Send",
     yesterday: "yesterday {time}",
+    model: "Model",
+    modelSwitch: "Change model",
     suggestions: {
       ada: ["Summarize the difference between a savings account and a term deposit."],
       milo: ["Split 18,000 CZK: rent 11,000, food, and the rest."],
@@ -534,6 +554,22 @@ const en: Dict = {
     modelKeyClear: "Remove key",
     modelKeySaved: "API key saved on this device.",
     modelKeyCleared: "API key removed.",
+    modelPick: "Model",
+    modelPickHint: "Used for every chat request when a key is set. With a key, Pocketto loads the catalog from xAI.",
+    modelCustom: "Custom model id",
+    modelCustomPlaceholder: "e.g. grok-4.7",
+    modelCustomUse: "Use",
+    modelRefresh: "Refresh models",
+    modelFromApi: "From your xAI key",
+    modelFromBuiltin: "Built-in list",
+    modelFetchFailed: "Could not load the live model list. Showing the built-in options.",
+    modelDesc: {
+      flagship: "Most capable",
+      balanced: "Balanced",
+      fast: "Fast and light",
+      latest: "Always the current default",
+      custom: "Custom id",
+    },
   },
   launch: {
     done: "Done.",
@@ -679,6 +715,8 @@ const cs: Dict = {
     stop: "Stop",
     send: "Poslat",
     yesterday: "včera {time}",
+    model: "Model",
+    modelSwitch: "Změnit model",
     suggestions: {
       ada: ["Shrň rozdíl mezi spořicím účtem a termínovaným vkladem."],
       milo: ["Rozpočítej 18 000 Kč: nájem 11 000, jídlo a zbytek."],
@@ -891,6 +929,22 @@ const cs: Dict = {
     modelKeyClear: "Odstranit klíč",
     modelKeySaved: "API klíč je uložený na tomto zařízení.",
     modelKeyCleared: "API klíč je odstraněný.",
+    modelPick: "Model",
+    modelPickHint: "Použije se pro každý chat, když je nastavený klíč. S klíčem Pocketto načte katalog z xAI.",
+    modelCustom: "Vlastní id modelu",
+    modelCustomPlaceholder: "např. grok-4.7",
+    modelCustomUse: "Použít",
+    modelRefresh: "Obnovit modely",
+    modelFromApi: "Z tvého xAI klíče",
+    modelFromBuiltin: "Vestavěný seznam",
+    modelFetchFailed: "Živý seznam modelů se nepodařilo načíst. Ukazuju vestavěné možnosti.",
+    modelDesc: {
+      flagship: "Nejschopnější",
+      balanced: "Vyvážený",
+      fast: "Rychlý a lehký",
+      latest: "Vždy aktuální výchozí",
+      custom: "Vlastní id",
+    },
   },
   launch: {
     done: "Hotovo.",
