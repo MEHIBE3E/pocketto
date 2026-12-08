@@ -64,6 +64,17 @@ Origin is the primary remote. There is no live outbound mirror from Origin to Gi
 bash scripts/push-github.sh main
 ```
 
+## Android test build
+
+A Capacitor Android wrapper (`app.pocketto`) builds a signed Play App Bundle for internal testing. See [docs/android-play-test.md](docs/android-play-test.md).
+
+```bash
+export POCKETTO_START_URL="https://YOUR-STABLE-HOST"
+npm run android:aab
+```
+
+Upload to Play Console internal testing needs a service account JSON (`npm run android:upload:internal`) or a manual AAB upload.
+
 ## Česky
 
 Pocketto je osobní agent v prohlížeči: rozhovor, boti, miniaplikace a místní kapsa. Výchozí jazyk rozhraní je angličtina, čeština je v Nastavení. Data zůstávají v prohlížeči. Bez `XAI_API_KEY` fungují věty jako „Připomeň mi zítra v 9 koupit mléko“. Lokálně: `npm install`, pak `npm run dev` na portu 8080.

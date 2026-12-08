@@ -2,6 +2,7 @@ node_modules
 .vercel
 .output
 dist
+www
 .env
 .env.*
 !.env.example
@@ -9,3 +10,13 @@ dist
 .nitro
 src/routeTree.gen.ts
 screenshots/
+android/app/build
+android/build
+android/.gradle
+android/keystore/*.jks
+android/keystore/keystore.properties
+android/keystore/*.pepk
+*.aab
+*.apk
+artifacts/
+android/local.properties

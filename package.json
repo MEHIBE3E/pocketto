@@ -10,9 +10,17 @@
     "preview": "node scripts/with-app-env.mjs vite preview --host 127.0.0.1 --port 8081",
     "preview:restart": "node scripts/preview.mjs restart",
     "preview:stop": "node scripts/preview.mjs stop",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android:sync": "npx cap sync android",
+    "android:aab": "bash scripts/build-android-aab.sh",
+    "android:upload:internal": "bash scripts/upload-play-internal.sh"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/status-bar": "^9.0.2",
     "@electric-sql/pglite": "^0.5.4",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-switch": "^1.2.6",
