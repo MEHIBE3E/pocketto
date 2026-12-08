@@ -1,0 +1,133 @@
+export type ViewId = "chat" | "bots" | "apps" | "pocket";
+
+export type OsChoice = "ios" | "android" | null;
+
+export type PocketTab = "reminders" | "notes" | "calendar" | "caps" | "siri";
+
+export type Caps = {
+  reminders: boolean;
+  notes: boolean;
+  calendar: boolean;
+  miniapps: boolean;
+};
+
+export type Reminder = {
+  id: string;
+  title: string;
+  when: string;
+  at?: string | null;
+  done: boolean;
+};
+
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  updatedAt: number;
+};
+
+export type CalEvent = {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+};
+
+export type MiniApp = {
+  id: string;
+  name: string;
+  description: string;
+  html: string;
+  pinned: boolean;
+  builtin: boolean;
+  createdAt: number;
+};
+
+export type Bot = {
+  id: string;
+  name: string;
+  role: string;
+  brief: string;
+  builtin: boolean;
+};
+
+export type Step = {
+  id: string;
+  name: string;
+  summary: string;
+  ok: boolean;
+  appId?: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  steps?: Step[];
+  createdAt: number;
+};
+
+export type Chat = {
+  id: string;
+  title: string;
+  botId: string | null;
+  messages: ChatMessage[];
+  updatedAt: number;
+};
+
+export type ToolName =
+  | "create_reminder"
+  | "complete_reminder"
+  | "create_note"
+  | "create_event"
+  | "build_mini_app";
+
+export type Persona = {
+  kind: "kapsa" | "bot" | "team";
+  name: string;
+  role: string;
+  brief: string;
+  roster: { name: string; role: string; brief: string }[];
+};
+
+export type HistoryItem = { role: "user" | "assistant"; content: string };
+
+export type ToolRound = {
+  assistantText: string;
+  calls: { id: string; name: string; arguments: string }[];
+  results: { id: string; content: string }[];
+};
+
+export type TurnInput = {
+  persona: Persona;
+  history: HistoryItem[];
+  context: string;
+  tools: string[];
+  toolRound: ToolRound | null;
+};
+
+export type AgentCall = { id: string; name: string; arguments: string };
+
+export type AgentResult =
+  | { ok: true; kind: "message"; text: string }
+  | { ok: true; kind: "tools"; text: string; calls: AgentCall[] }
+  | { ok: false; error: string };
+
+export type PocketData = {
+  reminders: Reminder[];
+  notes: Note[];
+  events: CalEvent[];
+  apps: MiniApp[];
+};
+
+export type AutoPrefs = {
+  notify: boolean;
+  morning: boolean;
+};
+
+export type SiriEntry = {
+  id: string;
+  at: number;
+  phrase: string;
+  summary: string;
+};

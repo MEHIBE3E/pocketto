@@ -1,0 +1,153 @@
+import {
+  describeDay,
+  intentFromSearch,
+  interpret,
+  safeShortcutReturn,
+  type Intent,
+} from "@/lib/commands";
+import { runTurn } from "@/lib/run-turn";
+import { usePocket } from "@/lib/store";
+
+const LAUNCH_KEYS = ["akce", "text", "kdy", "nazev", "den", "cas", "x-success"];
+
+let started = false;
+let watching = false;
+
+export async function dispatchIntent(intent: Intent, phrase: string) {
+  const store = usePocket.getState();
+  let summary = "Hotovo.";
+
+  switch (intent.kind) {
+    case "reminder": {
+      if (!store.caps.reminders) {
+        summary = "Připomínky jsou vypnuté.";
+        break;
+      }
+      store.addReminder(intent.title, intent.when, intent.at);
+      summary = `Připomínka: ${intent.title}`;
+      store.setView("pocket");
+      store.setPocketTab("siri");
+      break;
+    }
+    case "note": {
+      if (!store.caps.notes) {
+        summary = "Poznámky jsou vypnuté.";
+        break;
+      }
+      store.addNote(intent.title, intent.body);
+      summary = `Poznámka: ${intent.title}`;
+      store.setView("pocket");
+      store.setPocketTab("siri");
+      break;
+    }
+    case "event": {
+      if (!store.caps.calendar) {
+        summary = "Kalendář je vypnutý.";
+        break;
+      }
+      store.addEvent(intent.title, intent.date, intent.time);
+      summary = `Událost: ${intent.title}`;
+      store.setView("pocket");
+      store.setPocketTab("siri");
+      break;
+    }
+    case "overview": {
+      summary = describeDay(store.reminders, store.events);
+      store.setView("pocket");
+      store.setPocketTab("siri");
+      break;
+    }
+    case "ask": {
+      summary = "Posláno do rozhovoru.";
+      store.setView("chat");
+      await runTurn(intent.text, null, store.activeChatId);
+      break;
+    }
+    case "app": {
+      const app = store.apps.find((item) => item.id === intent.id);
+      if (!app) {
+        summary = "Ta aplikace tu není.";
+        break;
+      }
+      store.setOpenApp(app.id);
+      summary = `Otevřeno: ${app.name}`;
+      break;
+    }
+    default:
+      summary = "Tomu nerozumím. Zkus: Připomeň mi zítra v 9 koupit mléko.";
+      store.setView("pocket");
+      store.setPocketTab("siri");
+  }
+
+  usePocket.getState().pushSiri(phrase || summary, summary);
+  usePocket.getState().setNotice(summary);
+}
+
+export async function runPhrase(phrase: string) {
+  const trimmed = phrase.trim();
+  if (!trimmed) return;
+  await dispatchIntent(interpret(trimmed), trimmed);
+}
+
+export async function consumeLaunch() {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  const params = new URLSearchParams(window.location.search);
+  const intent = intentFromSearch(params);
+  const back = safeShortcutReturn(params.get("x-success"));
+  if (back) usePocket.getState().setReturnTo(back);
+  if (intent) {
+    const phrase = params.get("text") || params.get("nazev") || params.get("akce") || "";
+    await dispatchIntent(intent, phrase);
+  } else {
+    takeMorningBrief();
+  }
+  if (!params.get("akce")) return;
+  const url = new URL(window.location.href);
+  for (const key of LAUNCH_KEYS) url.searchParams.delete(key);
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  window.history.replaceState({}, "", next);
+}
+
+function takeMorningBrief() {
+  const store = usePocket.getState();
+  if (!store.auto.morning) return;
+  const hour = new Date().getHours();
+  if (hour < 6 || hour >= 11) return;
+  const day = new Date().toLocaleDateString("en-CA");
+  if (store.briefDay === day) return;
+  usePocket.setState({ briefDay: day });
+  const summary = describeDay(store.reminders, store.events);
+  store.pushSiri("Ranní přehled", summary);
+  store.setNotice(`Ráno. ${summary}`);
+  store.setView("pocket");
+  store.setPocketTab("siri");
+}
+
+export function watchReminders() {
+  if (watching || typeof window === "undefined") return () => {};
+  watching = true;
+  const tick = () => {
+    const store = usePocket.getState();
+    if (!store.auto.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const due = store.reminders.filter(
+      (item) => item.at && !item.done && !store.notified.includes(item.id) && new Date(item.at).getTime() <= Date.now(),
+    );
+    if (!due.length) return;
+    const ids = due.map((item) => item.id);
+    for (const item of due) {
+      try {
+        new Notification("Kapsa", { body: item.title });
+      } catch {
+        /* prohlížeč oznámení odmítl */
+      }
+    }
+    usePocket.setState((state) => ({ notified: [...state.notified, ...ids].slice(-200) }));
+  };
+  tick();
+  const id = window.setInterval(tick, 30_000);
+  return () => {
+    watching = false;
+    window.clearInterval(id);
+  };
+}

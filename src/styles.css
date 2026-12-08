@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Instrument Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --color-canvas: #0e0f11;
+  --color-surface: #16181c;
+  --color-raised: #22262c;
+  --color-ink: #f2f3f5;
+  --color-muted: #9aa0a8;
+  --color-faint: #6e757e;
+  --color-line: #2c3138;
+  --color-accent: #d7dde6;
+  --color-accent-ink: #121417;
+  --color-danger: #c46a62;
+  --color-scrim: rgb(8 9 10 / 0.72);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-3xl: 2.75rem;
+}
+
+:root {
+  --motion-quick: 150ms;
+  --motion-fast: 250ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button {
+    transition:
+      background-color var(--motion-quick) var(--ease-smooth-out),
+      color var(--motion-quick) var(--ease-smooth-out),
+      opacity var(--motion-quick) var(--ease-smooth-out);
+  }
+
+  button:active:not([role="switch"]) {
+    transform: scale(0.98);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+}
+
+@keyframes kapsa-think {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.think {
+  animation: kapsa-think 900ms var(--ease-smooth-out) infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .think {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  button:active:not([role="switch"]) {
+    transform: none;
+  }
+}
+
+.os-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.nav-safe {
+  padding: 0.5rem 0.5rem max(0.35rem, env(safe-area-inset-bottom));
+}
