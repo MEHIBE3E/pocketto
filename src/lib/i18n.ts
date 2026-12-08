@@ -42,6 +42,7 @@ type FocusCopy = {
 };
 
 export type Dict = {
+  brand: string;
   nav: { main: string; chat: string; bots: string; apps: string; pocket: string; settings: string };
   notice: { back: string; close: string };
   defaults: { note: string; customRole: string; agentRole: string };
@@ -244,6 +245,7 @@ export type Dict = {
 };
 
 const en: Dict = {
+  brand: "Pocketto",
   nav: { main: "Main", chat: "Chat", bots: "Bots", apps: "Apps", pocket: "Pocket", settings: "Settings" },
   notice: { back: "Back to Shortcuts", close: "Close" },
   defaults: { note: "Note", customRole: "Custom", agentRole: "Agent" },
@@ -289,7 +291,7 @@ const en: Dict = {
     create: "Create",
     together: "Together",
     team: "Team",
-    teamBody: "One room. Kapsa brings in Ada, Milo, Nora, and Leoš when they fit.",
+    teamBody: "One room. Pocketto brings in Ada, Milo, Nora, and Leoš when they fit.",
     continue: "Continue",
     open: "Open",
     delete: "Delete",
@@ -367,7 +369,7 @@ const en: Dict = {
     reset: "Delete local data",
   },
   siri: {
-    iosLead: "Kapsa does not register with Siri directly. Shortcuts opens the sentence here, and Kapsa handles it for free, with no account.",
+    iosLead: "Pocketto does not register with Siri directly. Shortcuts opens the sentence here, and Pocketto handles it for free, with no account.",
     otherLead: "Sentences run right here. Siri is on the iOS version and talks to this through Shortcuts.",
     sentence: "Sentence",
     placeholder: "Remind me about milk",
@@ -381,7 +383,7 @@ const en: Dict = {
     ],
     notify: "Reminder notifications",
     notifyOn: "Allowed",
-    notifyOff: "While Kapsa is open",
+    notifyOff: "While Pocketto is open",
     notifyAria: "Notifications",
     morning: "Morning overview",
     morningHint: "Between 6 and 11, once a day.",
@@ -391,7 +393,7 @@ const en: Dict = {
       {
         id: "phrase",
         title: "A sentence for Siri",
-        steps: "Shortcuts: Dictate Text, then Open URLs. After text=, insert the Dictated Text variable. Name the shortcut Kapsa and add it to Siri.",
+        steps: "Shortcuts: Dictate Text, then Open URLs. After text=, insert the Dictated Text variable. Name the shortcut Pocketto and add it to Siri.",
         query: "action=phrase&text=",
       },
       {
@@ -403,7 +405,7 @@ const en: Dict = {
       {
         id: "overview",
         title: "Morning overview",
-        steps: "Shortcuts → Automation → Time of Day → Open URLs. Kapsa shows what is waiting today.",
+        steps: "Shortcuts → Automation → Time of Day → Open URLs. Pocketto shows what is waiting today.",
         query: "action=overview",
       },
     ],
@@ -411,18 +413,18 @@ const en: Dict = {
     copy: "Copy link",
     empty: "No sentence yet.",
     noNotify: "This browser can't show notifications.",
-    iosNotify: "iPhone shows notifications once Kapsa is on the Home Screen and allowed.",
+    iosNotify: "iPhone shows notifications once Pocketto is on the Home Screen and allowed.",
     blockedNotify: "Notifications are blocked.",
     copyBlocked: "The browser blocked copying. The link is under the recipe.",
     calendarEmpty: "Nothing to put on the calendar yet. Add a time first.",
     calendarIos: "Open the file and tap Add All. Siri then knows the times from Calendar.",
-    calendarFile: "kapsa.ics has been downloaded.",
+    calendarFile: "pocketto.ics has been downloaded.",
   },
   settings: {
     title: "Settings",
     back: "Back",
     language: "Language",
-    hint: "Kapsa uses this language for the interface and for replies. Commands still work in English and Czech.",
+    hint: "Pocketto uses this language for the interface and for replies. Commands still work in English and Czech.",
   },
   launch: {
     done: "Done.",
@@ -511,7 +513,7 @@ const en: Dict = {
     },
     buildMiniApp: {
       description:
-        "Saves one small self-contained HTML app. No external URLs. Persistent data only through window.kapsa.save(key, value) and window.kapsa.load(key), which the host adds.",
+        "Saves one small self-contained HTML app. No external URLs. Persistent data only through window.pocketto.save(key, value) and window.pocketto.load(key), which the host adds.",
       html: "A full HTML document, ideally under 5000 characters.",
     },
   },
@@ -544,10 +546,11 @@ const en: Dict = {
       reset: "Reset",
     },
   },
-  errors: { title: "Kapsa stopped", unknown: "Unknown error" },
+  errors: { title: "Pocketto stopped", unknown: "Unknown error" },
 };
 
 const cs: Dict = {
+  brand: "Pocketto",
   nav: { main: "Hlavní", chat: "Rozhovor", bots: "Boti", apps: "Aplikace", pocket: "Kapsa", settings: "Nastavení" },
   notice: { back: "Zpět do Zkratek", close: "Zavřít" },
   defaults: { note: "Poznámka", customRole: "Vlastní", agentRole: "Agent" },
@@ -593,7 +596,7 @@ const cs: Dict = {
     create: "Vytvořit",
     together: "Společně",
     team: "Tým",
-    teamBody: "Jedna místnost. Kapsa bere hlasy Ady, Mila, Nory a Leoše, když se hodí.",
+    teamBody: "Jedna místnost. Pocketto bere hlasy Ady, Mila, Nory a Leoše, když se hodí.",
     continue: "Pokračovat",
     open: "Otevřít",
     delete: "Smazat",
@@ -671,7 +674,7 @@ const cs: Dict = {
     reset: "Smazat místní data",
   },
   siri: {
-    iosLead: "Siri Kapsa přímo neregistruje. Ve Zkratkách otevře větu tady a Kapsa ji vyřídí zdarma, bez účtu.",
+    iosLead: "Siri Pocketto přímo neregistruje. Ve Zkratkách otevře větu tady a Pocketto ji vyřídí zdarma, bez účtu.",
     otherLead: "Věty běží přímo tady. Siri je na verzi iOS a mluví sem přes Zkratky.",
     sentence: "Věta",
     placeholder: "Připomeň mi mléko",
@@ -685,7 +688,7 @@ const cs: Dict = {
     ],
     notify: "Oznámení připomínek",
     notifyOn: "Povoleno",
-    notifyOff: "Až je Kapsa otevřená",
+    notifyOff: "Až je Pocketto otevřená",
     notifyAria: "Oznámení",
     morning: "Ranní přehled",
     morningHint: "Mezi 6. a 11. hodinou, jednou denně.",
@@ -695,7 +698,7 @@ const cs: Dict = {
       {
         id: "veta",
         title: "Věta pro Siri",
-        steps: "Zkratky: Diktovat text, pak Otevřít URL. Za text= vlož proměnnou Diktovaný text. Pojmenuj zkratku Kapsa a přidej ji do Siri.",
+        steps: "Zkratky: Diktovat text, pak Otevřít URL. Za text= vlož proměnnou Diktovaný text. Pojmenuj zkratku Pocketto a přidej ji do Siri.",
         query: "akce=veta&text=",
       },
       {
@@ -707,7 +710,7 @@ const cs: Dict = {
       {
         id: "prehled",
         title: "Ranní přehled",
-        steps: "Zkratky → Automatizace → Denní doba → Otevřít URL. Kapsa ukáže, co dnes visí.",
+        steps: "Zkratky → Automatizace → Denní doba → Otevřít URL. Pocketto ukáže, co dnes visí.",
         query: "akce=prehled",
       },
     ],
@@ -715,18 +718,18 @@ const cs: Dict = {
     copy: "Kopírovat odkaz",
     empty: "Zatím žádná věta.",
     noNotify: "Tento prohlížeč oznámení neumí.",
-    iosNotify: "iPhone pustí oznámení, až je Kapsa na ploše a povolená.",
+    iosNotify: "iPhone pustí oznámení, až je Pocketto na ploše a povolená.",
     blockedNotify: "Oznámení jsou zakázaná.",
     copyBlocked: "Kopírování prohlížeč zablokoval. Odkaz je pod receptem.",
     calendarEmpty: "Není co vložit do Kalendáře. Nejdřív přidej termín.",
     calendarIos: "Otevři soubor a dej Přidat vše. Siri pak termíny zná z Kalendáře.",
-    calendarFile: "Soubor kapsa.ics je stažený.",
+    calendarFile: "Soubor pocketto.ics je stažený.",
   },
   settings: {
     title: "Nastavení",
     back: "Zpět",
     language: "Jazyk",
-    hint: "Kapsa v tomhle jazyce ukazuje rozhraní a odpovídá. Příkazy můžeš dál psát česky i anglicky.",
+    hint: "Pocketto v tomhle jazyce ukazuje rozhraní a odpovídá. Příkazy můžeš dál psát česky i anglicky.",
   },
   launch: {
     done: "Hotovo.",
@@ -789,7 +792,7 @@ const cs: Dict = {
     team: "Tým:",
     reply: "Odpovídej česky a krátce. Nic neukládej slovy, jen nástrojem. Neodkazuj na kredity ani předplatné.",
     saved: "Uloženo.",
-    emptyPocket: "Kapsa je prázdná.",
+    emptyPocket: "Pocketto je prázdné.",
     appWhere: "{name} je v záložce Aplikace. Ze Siri ji otevře věta „Otevři {open}“.",
     needKey: "Novou miniaplikaci složím, když je na serveru XAI_API_KEY. Ukázky Nákup, Návyky a Soustředění už v Aplikacích jsou.",
     offline: "Bez modelu na serveru umím věty do kapsy: připomeň, poznámka, událost, co mám dnes. Delší rozhovor běží, když nasazení dostane XAI_API_KEY.",
@@ -815,7 +818,7 @@ const cs: Dict = {
     },
     buildMiniApp: {
       description:
-        "Uloží jednu malou samostatnou HTML aplikaci. Bez externích URL. Trvalá data jen přes window.kapsa.save(key, value) a window.kapsa.load(key), které doplní hostitel.",
+        "Uloží jednu malou samostatnou HTML aplikaci. Bez externích URL. Trvalá data jen přes window.pocketto.save(key, value) a window.pocketto.load(key), které doplní hostitel.",
       html: "Celý HTML dokument, ideálně pod 5000 znaků.",
     },
   },
@@ -848,7 +851,7 @@ const cs: Dict = {
       reset: "Reset",
     },
   },
-  errors: { title: "Kapsa se zastavila", unknown: "Neznámá chyba" },
+  errors: { title: "Pocketto se zastavil", unknown: "Neznámá chyba" },
 };
 
 export const DICTS: Record<Locale, Dict> = { en, cs };

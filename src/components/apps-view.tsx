@@ -123,6 +123,7 @@ function AppFrame({
         {doc ? (
           <iframe
             title={name}
+            data-pocketto-app={appId}
             data-kapsa-app={appId}
             sandbox="allow-scripts allow-forms"
             srcDoc={doc}

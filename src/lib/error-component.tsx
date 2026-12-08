@@ -3,7 +3,8 @@ import { dict, isLocale } from "@/lib/i18n";
 function savedLocale(): string {
   if (typeof localStorage === "undefined") return "en";
   try {
-    const parsed = JSON.parse(localStorage.getItem("kapsa") || "{}") as { state?: { locale?: unknown } };
+    const raw = localStorage.getItem("pocketto") || localStorage.getItem("kapsa") || "{}";
+    const parsed = JSON.parse(raw) as { state?: { locale?: unknown } };
     return isLocale(parsed.state?.locale) ? parsed.state.locale : "en";
   } catch {
     return "en";

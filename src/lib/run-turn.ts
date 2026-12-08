@@ -13,14 +13,14 @@ function personaFor(botId: string | null): Persona {
   if (botId === "team") {
     return {
       kind: "team",
-      name: "Kapsa",
+      name: copy.brand,
       role: copy.bots.team,
       brief: "",
       roster: roster.map((bot) => ({ name: bot.name, role: bot.role, brief: bot.brief })),
     };
   }
   const bot = roster.find((item) => item.id === botId);
-  if (!bot) return { kind: "kapsa", name: "Kapsa", role: copy.defaults.agentRole, brief: "", roster: [] };
+  if (!bot) return { kind: "kapsa", name: copy.brand, role: copy.defaults.agentRole, brief: "", roster: [] };
   return { kind: "bot", name: bot.name, role: bot.role, brief: bot.brief, roster: [] };
 }
 

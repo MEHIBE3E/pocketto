@@ -115,6 +115,23 @@ function mergeBots(saved: Bot[] | undefined): Bot[] {
   return [...missing, ...list];
 }
 
+const STORAGE_KEY = "pocketto";
+const LEGACY_STORAGE_KEY = "kapsa";
+
+function migrateLegacyStorage() {
+  if (typeof localStorage === "undefined") return;
+  try {
+    if (localStorage.getItem(STORAGE_KEY)) return;
+    const previous = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!previous) return;
+    localStorage.setItem(STORAGE_KEY, previous);
+  } catch {
+    /* private mode or a full disk; the new key stays empty */
+  }
+}
+
+migrateLegacyStorage();
+
 export const usePocket = create<PocketState>()(
   persist(
     (set, get) => ({
@@ -313,7 +330,7 @@ export const usePocket = create<PocketState>()(
       resetLocal: () => set((state) => ({ ...fresh(), locale: state.locale, notice: null, returnTo: null })),
     }),
     {
-      name: "kapsa",
+      name: STORAGE_KEY,
       partialize: (state) => ({
         chats: state.chats,
         activeChatId: state.activeChatId,

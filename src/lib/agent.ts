@@ -144,7 +144,7 @@ function parseTurn(input: unknown): TurnInput | null {
   return {
     persona: {
       kind,
-      name: clip(persona.name, 40) || "Kapsa",
+      name: clip(persona.name, 40) || "Pocketto",
       role: clip(persona.role, 40),
       brief: clip(persona.brief, 600),
       roster: Array.isArray(persona.roster)

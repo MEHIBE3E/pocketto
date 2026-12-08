@@ -61,9 +61,9 @@ export function SiriPanel() {
       setNotice(m.siri.calendarEmpty);
       return;
     }
-    const file = new File([body], "kapsa.ics", { type: "text/calendar" });
+    const file = new File([body], "pocketto.ics", { type: "text/calendar" });
     if (navigator.canShare?.({ files: [file] })) {
-      void navigator.share({ files: [file], title: "Kapsa" }).catch(() => downloadCalendar(body));
+      void navigator.share({ files: [file], title: "Pocketto" }).catch(() => downloadCalendar(body));
       return;
     }
     downloadCalendar(body);

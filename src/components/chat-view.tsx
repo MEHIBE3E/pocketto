@@ -16,10 +16,10 @@ function untitled(title: string): boolean {
   return value.length === 0 || value === "Nový rozhovor" || value === "New chat";
 }
 
-function speakerName(botId: string | null, bots: Bot[], team: string): string {
+function speakerName(botId: string | null, bots: Bot[], team: string, brand: string): string {
   if (botId === "team") return team;
-  if (!botId) return "Kapsa";
-  return bots.find((bot) => bot.id === botId)?.name ?? "Kapsa";
+  if (!botId) return brand;
+  return bots.find((bot) => bot.id === botId)?.name ?? brand;
 }
 
 function suggestionsFor(botId: string | null, copy: Dict["chat"]["suggestions"]): string[] {
@@ -96,7 +96,7 @@ function ChatList({ onPick }: { onPick: () => void }) {
                   >
                     <span className="block truncate text-sm">{chat.title}</span>
                     <span className="block truncate text-sm text-faint">
-                      {speakerName(chat.botId, shown, m.chat.team)} · {formatWhen(chat.updatedAt, locale, m.chat.yesterday)}
+                      {speakerName(chat.botId, shown, m.chat.team, m.brand)} · {formatWhen(chat.updatedAt, locale, m.chat.yesterday)}
                     </span>
                   </button>
                   {pendingDelete === chat.id ? (
@@ -135,7 +135,7 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   const chat: Chat | undefined = chats.find((item) => item.id === activeId);
   const { locale, m } = useI18n();
   const shown = bots.map((bot) => presentBot(bot, locale));
-  const name = speakerName(chat?.botId ?? null, shown, m.chat.team);
+  const name = speakerName(chat?.botId ?? null, shown, m.chat.team, m.brand);
   const titled = Boolean(chat?.title && !untitled(chat.title));
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
@@ -169,7 +169,7 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
           {!chat || chat.messages.length === 0 ? (
             <div className="flex flex-col gap-3 pt-6">
-              <h1 className="font-display text-3xl leading-none">Kapsa</h1>
+              <h1 className="font-display text-3xl leading-none">{m.brand}</h1>
               <p className="text-sm text-muted">{m.chat.tagline}</p>
               <div className="flex flex-col gap-2">
                 {suggestionsFor(chat?.botId ?? null, m.chat.suggestions).map((suggestion) => (

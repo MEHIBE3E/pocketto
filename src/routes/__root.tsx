@@ -4,7 +4,7 @@ import { LocaleHtml } from "@/components/locale-html";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Kapsa";
+const APP_NAME = "Pocketto";
 
 export const Route = createRootRoute({
   head: () => ({

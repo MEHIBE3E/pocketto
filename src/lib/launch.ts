@@ -141,7 +141,7 @@ export function watchReminders() {
     const ids = due.map((item) => item.id);
     for (const item of due) {
       try {
-        new Notification("Kapsa", { body: item.title });
+        new Notification("Pocketto", { body: item.title });
       } catch {
         /* prohlížeč oznámení odmítl */
       }

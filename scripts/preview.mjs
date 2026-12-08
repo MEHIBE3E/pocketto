@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const pidfile = "/tmp/kapsa-preview.pid";
+const pidfile = "/tmp/pocketto-preview.pid";
 const action = process.argv[2] || "stop";
 
 function stop() {

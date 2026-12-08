@@ -240,7 +240,7 @@ function icsEscape(value: string): string {
 }
 
 export function buildCalendar(events: CalEvent[], reminders: Reminder[]): string {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kapsa//Pocket", "CALSCALE:GREGORIAN"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pocketto//Pocket", "CALSCALE:GREGORIAN"];
   const now = icsStamp(new Date());
   for (const event of events) {
     if (!event.date) continue;
@@ -248,7 +248,7 @@ export function buildCalendar(events: CalEvent[], reminders: Reminder[]): string
     const start = event.date.replace(/-/g, "") + `T${(hour ?? "09").padStart(2, "0")}${(minute ?? "00").padStart(2, "0")}00`;
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${event.id}@kapsa`,
+      `UID:${event.id}@pocketto`,
       `DTSTAMP:${now}`,
       `DTSTART:${start}`,
       `SUMMARY:${icsEscape(event.title)}`,
@@ -261,13 +261,13 @@ export function buildCalendar(events: CalEvent[], reminders: Reminder[]): string
     if (Number.isNaN(start.getTime())) continue;
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${item.id}@kapsa`,
+      `UID:${item.id}@pocketto`,
       `DTSTAMP:${now}`,
       `DTSTART:${icsStamp(start)}`,
       `SUMMARY:${icsEscape(item.title)}`,
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
-      "DESCRIPTION:Kapsa",
+      "DESCRIPTION:Pocketto",
       "TRIGGER:-PT10M",
       "END:VALARM",
       "END:VEVENT",
@@ -283,7 +283,7 @@ export function downloadCalendar(body: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "kapsa.ics";
+  link.download = "pocketto.ics";
   link.click();
   URL.revokeObjectURL(url);
 }

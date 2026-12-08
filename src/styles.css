@@ -80,7 +80,7 @@
   }
 }
 
-@keyframes kapsa-think {
+@keyframes pocketto-think {
   from {
     opacity: 0.35;
   }
@@ -90,7 +90,7 @@
 }
 
 .think {
-  animation: kapsa-think 900ms var(--ease-smooth-out) infinite alternate;
+  animation: pocketto-think 900ms var(--ease-smooth-out) infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {

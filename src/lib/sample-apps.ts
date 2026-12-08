@@ -71,7 +71,7 @@ function render() {
     listEl.appendChild(li);
   });
 }
-function persist() { window.kapsa.save("items", items); }
+function persist() { window.pocketto.save("items", items); }
 document.getElementById("form").addEventListener("submit", (e) => {
   e.preventDefault();
   const text = input.value.trim();
@@ -81,7 +81,7 @@ document.getElementById("form").addEventListener("submit", (e) => {
   persist();
   render();
 });
-window.kapsa.load("items").then((saved) => {
+window.pocketto.load("items").then((saved) => {
   if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.text === "string");
   render();
 });
@@ -157,7 +157,7 @@ function render() {
     list.appendChild(article);
   });
 }
-function persist() { window.kapsa.save("habits", habits); }
+function persist() { window.pocketto.save("habits", habits); }
 document.getElementById("form").addEventListener("submit", (event) => {
   event.preventDefault();
   const name = document.getElementById("name").value.trim();
@@ -167,7 +167,7 @@ document.getElementById("form").addEventListener("submit", (event) => {
   persist();
   render();
 });
-window.kapsa.load("habits").then((saved) => {
+window.pocketto.load("habits").then((saved) => {
   if (Array.isArray(saved)) habits = saved.filter((item) => item && typeof item.name === "string");
   render();
 });
@@ -217,7 +217,7 @@ function paint() {
   timeEl.textContent = m + ":" + s;
   toggle.textContent = timer ? pauseLabel : startLabel;
 }
-function persist() { window.kapsa.save("left", left); }
+function persist() { window.pocketto.save("left", left); }
 toggle.addEventListener("click", () => {
   if (timer) { clearInterval(timer); timer = null; paint(); return; }
   timer = setInterval(() => {
@@ -234,7 +234,7 @@ document.getElementById("reset").addEventListener("click", () => {
   paint();
   persist();
 });
-window.kapsa.load("left").then((saved) => {
+window.pocketto.load("left").then((saved) => {
   if (typeof saved === "number" && saved >= 0 && saved <= LENGTH) left = saved;
   paint();
 });
