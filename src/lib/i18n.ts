@@ -43,7 +43,16 @@ type FocusCopy = {
 
 export type Dict = {
   brand: string;
-  nav: { main: string; chat: string; bots: string; apps: string; pocket: string; settings: string };
+  nav: {
+    main: string;
+    chat: string;
+    bots: string;
+    apps: string;
+    pocket: string;
+    settings: string;
+    voice: string;
+    reminders: string;
+  };
   notice: { back: string; close: string };
   defaults: { note: string; customRole: string; agentRole: string };
   chat: {
@@ -64,7 +73,51 @@ export type Dict = {
     yesterday: string;
     model: string;
     modelSwitch: string;
+    searchPlaceholder: string;
+    pin: string;
+    unpin: string;
+    rename: string;
+    renamePrompt: string;
+    export: string;
+    exportShared: string;
+    exportCopied: string;
+    attachmentOnly: string;
+    attach: string;
+    camera: string;
+    gallery: string;
+    file: string;
+    removeAttachment: string;
+    provider: string;
+    voiceOpen: string;
+    confirmReminder: string;
     suggestions: { ada: string[]; milo: string[]; nora: string[]; leos: string[]; team: string[]; kapsa: string[] };
+  };
+  voice: {
+    title: string;
+    handsFree: string;
+    start: string;
+    stop: string;
+    listening: string;
+    speaking: string;
+    wake: string;
+    wakeHint: string;
+    wakeOn: string;
+    wakeOff: string;
+    unsupported: string;
+    sayWake: string;
+    transcript: string;
+  };
+  reminders: {
+    title: string;
+    empty: string;
+    edit: string;
+    save: string;
+    delete: string;
+    notifyBody: string;
+    permissionNeeded: string;
+    permissionGranted: string;
+    whenLabel: string;
+    openList: string;
   };
   bots: {
     title: string;
@@ -82,6 +135,18 @@ export type Dict = {
     continue: string;
     open: string;
     delete: string;
+    edit: string;
+    emoji: string;
+    color: string;
+    systemPrompt: string;
+    provider: string;
+    model: string;
+    share: string;
+    import: string;
+    importPaste: string;
+    importOk: string;
+    importFail: string;
+    defaultModel: string;
     ada: BotCopy;
     milo: BotCopy;
     nora: BotCopy;
@@ -239,6 +304,29 @@ export type Dict = {
       latest: string;
       custom: string;
     };
+    providersTitle: string;
+    providersHint: string;
+    providerXai: string;
+    providerOpenAI: string;
+    providerGemini: string;
+    providerAnthropic: string;
+    providerCustom: string;
+    baseUrl: string;
+    baseUrlHint: string;
+    accent: string;
+    accentCoral: string;
+    accentOcean: string;
+    accentForest: string;
+    accentViolet: string;
+    accentSlate: string;
+    voiceTitle: string;
+    voiceRate: string;
+    voiceVoice: string;
+    voiceWake: string;
+    backupIncludeKeys: string;
+    backupIncludeKeysHint: string;
+    onboardingSkip: string;
+    designFonts: string;
   };
   launch: {
     done: string;
@@ -321,7 +409,16 @@ export type Dict = {
 
 const en: Dict = {
   brand: "Pocketto",
-  nav: { main: "Main", chat: "Chat", bots: "Bots", apps: "Apps", pocket: "Pocket", settings: "Settings" },
+  nav: {
+    main: "Main",
+    chat: "Chat",
+    bots: "Bots",
+    apps: "Apps",
+    pocket: "Pocket",
+    settings: "Settings",
+    voice: "Voice",
+    reminders: "Reminders",
+  },
   notice: { back: "Back to Shortcuts", close: "Close" },
   defaults: { note: "Note", customRole: "Custom", agentRole: "Agent" },
   chat: {
@@ -342,6 +439,23 @@ const en: Dict = {
     yesterday: "yesterday {time}",
     model: "Model",
     modelSwitch: "Change model",
+    searchPlaceholder: "Search chats",
+    pin: "Pin",
+    unpin: "Unpin",
+    rename: "Rename",
+    renamePrompt: "New chat name",
+    export: "Export chat",
+    exportShared: "Chat shared.",
+    exportCopied: "Chat copied.",
+    attachmentOnly: "(attachment)",
+    attach: "Attach",
+    camera: "Camera",
+    gallery: "Gallery",
+    file: "File",
+    removeAttachment: "Remove attachment",
+    provider: "Provider",
+    voiceOpen: "Voice",
+    confirmReminder: "Save this as a reminder?",
     suggestions: {
       ada: ["Summarize the difference between a savings account and a term deposit."],
       milo: ["Split 18,000 CZK: rent 11,000, food, and the rest."],
@@ -355,6 +469,33 @@ const en: Dict = {
         "What do I have in the pocket right now?",
       ],
     },
+  },
+  voice: {
+    title: "Voice",
+    handsFree: "Hands-free",
+    start: "Start",
+    stop: "Stop",
+    listening: "Listening…",
+    speaking: "Speaking…",
+    wake: "Wake word",
+    wakeHint: "Say “Hey Pocketto” while this screen is open.",
+    wakeOn: "On",
+    wakeOff: "Off",
+    unsupported: "This browser can't listen.",
+    sayWake: "Hey Pocketto",
+    transcript: "Transcript",
+  },
+  reminders: {
+    title: "Reminders",
+    empty: "No reminders.",
+    edit: "Edit",
+    save: "Save",
+    delete: "Delete",
+    notifyBody: "Due now.",
+    permissionNeeded: "Allow notifications so reminders can ping.",
+    permissionGranted: "Notifications allowed.",
+    whenLabel: "When",
+    openList: "Open reminders",
   },
   bots: {
     title: "Bots",
@@ -372,6 +513,18 @@ const en: Dict = {
     continue: "Continue",
     open: "Open",
     delete: "Delete",
+    edit: "Edit",
+    emoji: "Emoji",
+    color: "Color",
+    systemPrompt: "System prompt",
+    provider: "Provider",
+    model: "Model",
+    share: "Share bot",
+    import: "Import bot",
+    importPaste: "Paste bot JSON",
+    importOk: "Bot imported.",
+    importFail: "That JSON is not a Pocketto bot.",
+    defaultModel: "Default model",
     ada: {
       name: "Ada",
       role: "Research",
@@ -570,6 +723,29 @@ const en: Dict = {
       latest: "Always the current default",
       custom: "Custom id",
     },
+    providersTitle: "AI providers",
+    providersHint: "Keys stay on this device. Pick a provider per chat or bot, or set a default here.",
+    providerXai: "xAI",
+    providerOpenAI: "OpenAI",
+    providerGemini: "Gemini",
+    providerAnthropic: "Anthropic",
+    providerCustom: "Custom",
+    baseUrl: "Base URL",
+    baseUrlHint: "OpenAI-compatible endpoint, for example a local Ollama server.",
+    accent: "Accent",
+    accentCoral: "Coral",
+    accentOcean: "Ocean",
+    accentForest: "Forest",
+    accentViolet: "Violet",
+    accentSlate: "Slate",
+    voiceTitle: "Voice",
+    voiceRate: "Speech rate",
+    voiceVoice: "Voice",
+    voiceWake: "Wake word",
+    backupIncludeKeys: "Include API keys",
+    backupIncludeKeysHint: "Off by default. Turn on only when you trust where the file will go.",
+    onboardingSkip: "Skip",
+    designFonts: "Instrument Sans for UI, Instrument Serif for display.",
   },
   launch: {
     done: "Done.",
@@ -696,7 +872,16 @@ const en: Dict = {
 
 const cs: Dict = {
   brand: "Pocketto",
-  nav: { main: "Hlavní", chat: "Rozhovor", bots: "Boti", apps: "Aplikace", pocket: "Kapsa", settings: "Nastavení" },
+  nav: {
+    main: "Hlavní",
+    chat: "Rozhovor",
+    bots: "Boti",
+    apps: "Aplikace",
+    pocket: "Kapsa",
+    settings: "Nastavení",
+    voice: "Hlas",
+    reminders: "Připomínky",
+  },
   notice: { back: "Zpět do Zkratek", close: "Zavřít" },
   defaults: { note: "Poznámka", customRole: "Vlastní", agentRole: "Agent" },
   chat: {
@@ -717,6 +902,23 @@ const cs: Dict = {
     yesterday: "včera {time}",
     model: "Model",
     modelSwitch: "Změnit model",
+    searchPlaceholder: "Hledat rozhovory",
+    pin: "Připnout",
+    unpin: "Odepnout",
+    rename: "Přejmenovat",
+    renamePrompt: "Nový název rozhovoru",
+    export: "Exportovat rozhovor",
+    exportShared: "Rozhovor sdílen.",
+    exportCopied: "Rozhovor zkopírován.",
+    attachmentOnly: "(příloha)",
+    attach: "Přiložit",
+    camera: "Fotoaparát",
+    gallery: "Galerie",
+    file: "Soubor",
+    removeAttachment: "Odebrat přílohu",
+    provider: "Poskytovatel",
+    voiceOpen: "Hlas",
+    confirmReminder: "Uložit tohle jako připomínku?",
     suggestions: {
       ada: ["Shrň rozdíl mezi spořicím účtem a termínovaným vkladem."],
       milo: ["Rozpočítej 18 000 Kč: nájem 11 000, jídlo a zbytek."],
@@ -730,6 +932,33 @@ const cs: Dict = {
         "Co mám teď v kapse?",
       ],
     },
+  },
+  voice: {
+    title: "Hlas",
+    handsFree: "Bez rukou",
+    start: "Spustit",
+    stop: "Stop",
+    listening: "Poslouchám…",
+    speaking: "Mluvím…",
+    wake: "Probuzení",
+    wakeHint: "Řekni „Ahoj Pocketto“, dokud je tato obrazovka otevřená.",
+    wakeOn: "Zapnuto",
+    wakeOff: "Vypnuto",
+    unsupported: "Tento prohlížeč neumí poslouchat.",
+    sayWake: "Ahoj Pocketto",
+    transcript: "Přepis",
+  },
+  reminders: {
+    title: "Připomínky",
+    empty: "Žádná připomínka.",
+    edit: "Upravit",
+    save: "Uložit",
+    delete: "Smazat",
+    notifyBody: "Právě teď.",
+    permissionNeeded: "Povol oznámení, ať připomínky můžou pípnout.",
+    permissionGranted: "Oznámení jsou povolená.",
+    whenLabel: "Kdy",
+    openList: "Otevřít připomínky",
   },
   bots: {
     title: "Boti",
@@ -747,6 +976,18 @@ const cs: Dict = {
     continue: "Pokračovat",
     open: "Otevřít",
     delete: "Smazat",
+    edit: "Upravit",
+    emoji: "Emoji",
+    color: "Barva",
+    systemPrompt: "Systémový prompt",
+    provider: "Poskytovatel",
+    model: "Model",
+    share: "Sdílet bota",
+    import: "Importovat bota",
+    importPaste: "Vlož JSON bota",
+    importOk: "Bot je načtený.",
+    importFail: "Ten JSON není bot Pocketto.",
+    defaultModel: "Výchozí model",
     ada: {
       name: "Ada",
       role: "Výzkum",
@@ -945,6 +1186,29 @@ const cs: Dict = {
       latest: "Vždy aktuální výchozí",
       custom: "Vlastní id",
     },
+    providersTitle: "AI poskytovatelé",
+    providersHint: "Klíče zůstávají na tomto zařízení. Poskytovatele zvolíš u chatu nebo bota, nebo výchozí tady.",
+    providerXai: "xAI",
+    providerOpenAI: "OpenAI",
+    providerGemini: "Gemini",
+    providerAnthropic: "Anthropic",
+    providerCustom: "Vlastní",
+    baseUrl: "Základní URL",
+    baseUrlHint: "Endpoint kompatibilní s OpenAI, třeba místní Ollama.",
+    accent: "Akcent",
+    accentCoral: "Korál",
+    accentOcean: "Oceán",
+    accentForest: "Les",
+    accentViolet: "Fialová",
+    accentSlate: "Břidlice",
+    voiceTitle: "Hlas",
+    voiceRate: "Rychlost řeči",
+    voiceVoice: "Hlas",
+    voiceWake: "Probuzení",
+    backupIncludeKeys: "Zahrnout API klíče",
+    backupIncludeKeysHint: "Ve výchozím stavu vypnuto. Zapni jen tam, kam souboru věříš.",
+    onboardingSkip: "Přeskočit",
+    designFonts: "Instrument Sans pro rozhraní, Instrument Serif pro nadpisy.",
   },
   launch: {
     done: "Hotovo.",
