@@ -48,7 +48,7 @@ export type PocketBackup = {
   };
 };
 
-const VIEWS = new Set(["chat", "bots", "apps", "pocket"]);
+const VIEWS = new Set(["chat", "bots", "apps", "pocket", "voice", "reminders"]);
 const TABS = new Set(["reminders", "notes", "calendar", "caps", "siri"]);
 const THEMES = new Set(["system", "light", "dark"]);
 const REPEATS = new Set(["none", "daily", "weekly", "weekdays"]);

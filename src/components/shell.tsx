@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { Inbox, LayoutGrid, MessageSquare, Settings, Users } from "lucide-react";
+import { Bell, Inbox, LayoutGrid, MessageSquare, Mic, Settings, Users } from "lucide-react";
 import { AppsView } from "@/components/apps-view";
 import { BotsView } from "@/components/bots-view";
 import { ChatView } from "@/components/chat-view";
 import { DeviceFrame, type Os } from "@/components/frame";
+import { Onboarding } from "@/components/onboarding";
 import { PocketView } from "@/components/pocket-view";
+import { RemindersView } from "@/components/reminders-view";
 import { SettingsView } from "@/components/settings-view";
+import { VoiceView } from "@/components/voice-view";
 import { cn } from "@/lib/cn";
 import { LOCALE_META } from "@/lib/i18n";
 import { isCapacitorRuntime } from "@/lib/agent-client";
@@ -16,10 +19,16 @@ import type { ViewId } from "@/lib/types";
 
 const NAV: { id: ViewId; icon: typeof MessageSquare }[] = [
   { id: "chat", icon: MessageSquare },
+  { id: "voice", icon: Mic },
+  { id: "reminders", icon: Bell },
   { id: "bots", icon: Users },
   { id: "apps", icon: LayoutGrid },
   { id: "pocket", icon: Inbox },
 ];
+
+function navLabel(id: ViewId, m: ReturnType<typeof useI18n>["m"]): string {
+  return m.nav[id];
+}
 
 export function Shell() {
   const osChoice = usePocket((state) => state.osChoice);
@@ -104,6 +113,7 @@ function Phone({
   const view = usePocket((state) => state.view);
   const setView = usePocket((state) => state.setView);
   const setOs = usePocket((state) => state.setOs);
+  const onboardingDone = usePocket((state) => state.onboardingDone);
   const { m } = useI18n();
   const visible = os === primary;
 
@@ -117,69 +127,74 @@ function Phone({
         !native && (visible ? "flex w-full" : "hidden xl:flex xl:w-[390px]"),
       )}
     >
-      <div className="flex h-8 shrink-0 items-center justify-between px-4 text-xs text-faint">
-        <Clock />
-        <span className="flex items-center gap-2">
-          {!native ? (
-            <>
-              <button type="button" className="h-8 text-xs text-muted xl:hidden" onClick={() => setOs(os === "ios" ? "android" : "ios")}>
-                {os === "android" ? "Android" : "iOS"}
-              </button>
-              <span className="hidden xl:inline">{os === "android" ? "Android" : "iOS"}</span>
-            </>
-          ) : null}
-          <button
-            type="button"
-            className="grid h-8 w-8 place-items-center"
-            aria-label={m.nav.settings}
-            aria-pressed={settingsOpen}
-            onClick={() => {
-              setSettingsOpen(!settingsOpen);
-              setListOpen(false);
-            }}
-          >
-            <Settings className="size-4" strokeWidth={1.75} />
-          </button>
-        </span>
-      </div>
-      <Notice />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {settingsOpen ? (
-          <SettingsView onClose={() => setSettingsOpen(false)} />
-        ) : (
-          <>
-            {view === "chat" ? <ChatView listOpen={listOpen} setListOpen={setListOpen} /> : null}
-            {view === "bots" ? <BotsView /> : null}
-            {view === "apps" ? <AppsView /> : null}
-            {view === "pocket" ? <PocketView /> : null}
-          </>
-        )}
-      </div>
-      <nav className="nav-safe grid shrink-0 grid-cols-4 border-t border-line bg-surface" aria-label={m.nav.main}>
-        {NAV.map((item) => {
-          const Icon = item.icon;
-          const active = !settingsOpen && view === item.id;
-          return (
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex h-8 shrink-0 items-center justify-between px-4 text-xs text-faint">
+          <Clock />
+          <span className="flex items-center gap-2">
+            {!native ? (
+              <>
+                <button type="button" className="h-8 text-xs text-muted xl:hidden" onClick={() => setOs(os === "ios" ? "android" : "ios")}>
+                  {os === "android" ? "Android" : "iOS"}
+                </button>
+                <span className="hidden xl:inline">{os === "android" ? "Android" : "iOS"}</span>
+              </>
+            ) : null}
             <button
-              key={item.id}
               type="button"
-              aria-current={active ? "page" : undefined}
+              className="grid h-8 w-8 place-items-center"
+              aria-label={m.nav.settings}
+              aria-pressed={settingsOpen}
               onClick={() => {
-                setView(item.id);
+                setSettingsOpen(!settingsOpen);
                 setListOpen(false);
-                setSettingsOpen(false);
               }}
-              className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 text-xs",
-                active ? "text-ink" : "text-faint",
-              )}
             >
-              <Icon className="size-5" strokeWidth={1.75} />
-              {m.nav[item.id]}
+              <Settings className="size-4" strokeWidth={1.75} />
             </button>
-          );
-        })}
-      </nav>
+          </span>
+        </div>
+        <Notice />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {settingsOpen ? (
+            <SettingsView onClose={() => setSettingsOpen(false)} />
+          ) : (
+            <>
+              {view === "chat" ? <ChatView listOpen={listOpen} setListOpen={setListOpen} /> : null}
+              {view === "voice" ? <VoiceView /> : null}
+              {view === "reminders" ? <RemindersView /> : null}
+              {view === "bots" ? <BotsView /> : null}
+              {view === "apps" ? <AppsView /> : null}
+              {view === "pocket" ? <PocketView /> : null}
+            </>
+          )}
+        </div>
+        <nav className="nav-safe grid shrink-0 grid-cols-6 border-t border-line bg-surface" aria-label={m.nav.main}>
+          {NAV.map((item) => {
+            const Icon = item.icon;
+            const active = !settingsOpen && view === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => {
+                  setView(item.id);
+                  setListOpen(false);
+                  setSettingsOpen(false);
+                }}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] leading-tight",
+                  active ? "text-ink" : "text-faint",
+                )}
+              >
+                <Icon className="size-5" strokeWidth={1.75} />
+                {navLabel(item.id, m)}
+              </button>
+            );
+          })}
+        </nav>
+        {!onboardingDone ? <Onboarding /> : null}
+      </div>
     </DeviceFrame>
   );
 }

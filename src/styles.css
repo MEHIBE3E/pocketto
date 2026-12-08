@@ -1,29 +1,34 @@
 @import "tailwindcss";
+@import "@fontsource/nunito/400.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
 
 /* Capacitor Vite root is ./capacitor — scan app sources for utility classes. */
 @source "./**/*.{ts,tsx}";
 
 @theme {
-  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
-  --font-sans: "Instrument Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Nunito", "Avenir Next", "Segoe UI", sans-serif;
+  --font-sans: "Nunito", "Avenir Next", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --color-canvas: #0e0f11;
-  --color-surface: #16181c;
-  --color-raised: #22262c;
-  --color-ink: #f2f3f5;
-  --color-muted: #9aa0a8;
-  --color-faint: #6e757e;
-  --color-line: #2c3138;
-  --color-accent: #d7dde6;
-  --color-accent-ink: #121417;
-  --color-danger: #c46a62;
-  --color-scrim: rgb(8 9 10 / 0.72);
+  --color-canvas: #12131a;
+  --color-surface: #1a1c24;
+  --color-raised: #262935;
+  --color-ink: #f5f2ec;
+  --color-muted: #a8a49a;
+  --color-faint: #7a766c;
+  --color-line: #343844;
+  --color-accent: #ff5a36;
+  --color-accent-ink: #fff8f5;
+  --color-sun: #ffd23f;
+  --color-danger: #e07068;
+  --color-scrim: rgb(8 9 12 / 0.72);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 28px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
 
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -36,30 +41,69 @@
   --motion-quick: 150ms;
   --motion-fast: 250ms;
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: dark;
+}
+
+/* Accent palettes — default coral; yellow sun stays as secondary highlight. */
+html[data-accent="coral"],
+:root {
+  --color-accent: #ff5a36;
+  --color-accent-ink: #fff8f5;
+  --color-sun: #ffd23f;
+}
+
+html[data-accent="ocean"] {
+  --color-accent: #2f9ed8;
+  --color-accent-ink: #f4fbff;
+  --color-sun: #7ed0ff;
+}
+
+html[data-accent="forest"] {
+  --color-accent: #3d9a6a;
+  --color-accent-ink: #f3fff8;
+  --color-sun: #a8e6c3;
+}
+
+html[data-accent="violet"] {
+  --color-accent: #8b6cf0;
+  --color-accent-ink: #f8f5ff;
+  --color-sun: #cbb8ff;
+}
+
+html[data-accent="slate"] {
+  --color-accent: #6b7380;
+  --color-accent-ink: #f5f6f8;
+  --color-sun: #c5cbd4;
 }
 
 html[data-theme="light"] {
   color-scheme: light;
-  --color-canvas: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-raised: #e8eaee;
-  --color-ink: #121417;
-  --color-muted: #5b616a;
-  --color-faint: #7a818b;
-  --color-line: #d5d9e0;
-  --color-accent: #1b1f24;
-  --color-accent-ink: #f2f3f5;
-  --color-danger: #b14a42;
-  --color-scrim: rgb(20 22 26 / 0.45);
+  --color-canvas: #f7f3ec;
+  --color-surface: #fffdf9;
+  --color-raised: #efe8dc;
+  --color-ink: #1a1714;
+  --color-muted: #5c564c;
+  --color-faint: #847c70;
+  --color-line: #ddd4c6;
+  --color-danger: #c24b42;
+  --color-scrim: rgb(28 24 18 / 0.42);
 }
 
 .shell-bg {
-  background: #07080a;
+  background:
+    radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--color-accent) 28%, transparent), transparent 55%),
+    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--color-sun) 22%, transparent), transparent 50%),
+    radial-gradient(80% 60% at 50% 110%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 45%),
+    linear-gradient(165deg, #0c0d12 0%, #151821 48%, #0a0b10 100%);
 }
 
 html[data-theme="light"] .shell-bg {
-  background: #eceef2;
+  background:
+    radial-gradient(120% 80% at 8% -8%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 52%),
+    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--color-sun) 28%, transparent), transparent 48%),
+    radial-gradient(70% 50% at 40% 100%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 42%),
+    linear-gradient(165deg, #fbf7f0 0%, #f3ebe0 52%, #efe6d8 100%);
 }
 
 @layer base {
@@ -87,7 +131,8 @@ html[data-theme="light"] .shell-bg {
     transition:
       background-color var(--motion-quick) var(--ease-smooth-out),
       color var(--motion-quick) var(--ease-smooth-out),
-      opacity var(--motion-quick) var(--ease-smooth-out);
+      opacity var(--motion-quick) var(--ease-smooth-out),
+      transform var(--motion-quick) var(--ease-bounce);
   }
 
   button:active:not([role="switch"]) {
@@ -115,14 +160,37 @@ html[data-theme="light"] .shell-bg {
   }
 }
 
+@keyframes pocketto-bounce-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(8px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .think {
   animation: pocketto-think 900ms var(--ease-smooth-out) infinite alternate;
+}
+
+.bounce-in {
+  animation: pocketto-bounce-in 480ms var(--ease-bounce) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .think {
     animation: none;
     opacity: 0.75;
+  }
+
+  .bounce-in {
+    animation: none;
   }
 
   button:active:not([role="switch"]) {
@@ -133,6 +201,8 @@ html[data-theme="light"] .shell-bg {
 .os-title {
   font-family: var(--font-display);
   font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 

@@ -7,7 +7,9 @@ import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
 import type { PocketBackup } from "@/lib/backup";
 import { nextReminderAt } from "@/lib/reminders";
+import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
+  AccentId,
   AutoPrefs,
   Bot,
   CalEvent,
@@ -23,6 +25,7 @@ import type {
   SiriEntry,
   ThemeMode,
   ViewId,
+  VoicePrefs,
 } from "@/lib/types";
 
 type Persisted = {
@@ -45,9 +48,12 @@ type Persisted = {
   notified: string[];
   locale: Locale;
   theme: ThemeMode;
+  accent: AccentId;
   defaultBotId: string | null;
   xaiApiKey: string;
   xaiModel: string;
+  voice: VoicePrefs;
+  onboardingDone: boolean;
 };
 
 type PocketState = Persisted & {
@@ -69,6 +75,7 @@ type PocketState = Persisted & {
   toggleReminder: (id: string) => void;
   deleteReminder: (id: string) => void;
   rescheduleReminder: (id: string, at: string, when: string) => void;
+  updateReminder: (id: string, patch: Partial<Pick<Reminder, "title" | "when" | "at" | "repeat" | "done">>) => void;
   addNote: (title: string, body: string) => void;
   updateNote: (id: string, title: string, body: string) => void;
   deleteNote: (id: string) => void;
@@ -83,9 +90,12 @@ type PocketState = Persisted & {
   setReturnTo: (returnTo: string | null) => void;
   setLocale: (locale: Locale) => void;
   setTheme: (theme: ThemeMode) => void;
+  setAccent: (accent: AccentId) => void;
   setDefaultBotId: (defaultBotId: string | null) => void;
   setXaiApiKey: (xaiApiKey: string) => void;
   setXaiModel: (xaiModel: string) => void;
+  setVoicePrefs: (patch: Partial<VoicePrefs>) => void;
+  setOnboardingDone: (onboardingDone: boolean) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
   restoreSamples: () => void;
   resetLocal: () => void;
@@ -118,14 +128,21 @@ function fresh(): Persisted {
     notified: [],
     locale: "en",
     theme: "system",
+    accent: "coral",
     defaultBotId: null,
     xaiApiKey: "",
     xaiModel: DEFAULT_XAI_MODEL,
+    voice: { ...DEFAULT_VOICE_PREFS },
+    onboardingDone: false,
   };
 }
 
 function isTheme(value: unknown): value is ThemeMode {
   return value === "system" || value === "light" || value === "dark";
+}
+
+function isAccent(value: unknown): value is AccentId {
+  return value === "coral" || value === "ocean" || value === "forest" || value === "violet" || value === "slate";
 }
 
 function untitled(title: string): boolean {
@@ -298,6 +315,10 @@ export const usePocket = create<PocketState>()(
         set((state) => ({
           reminders: state.reminders.map((item) => (item.id === id ? { ...item, at, when, done: false } : item)),
         })),
+      updateReminder: (id, patch) =>
+        set((state) => ({
+          reminders: state.reminders.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+        })),
       addNote: (title, body) =>
         set((state) => ({
           notes: [
@@ -361,9 +382,12 @@ export const usePocket = create<PocketState>()(
       setReturnTo: (returnTo) => set({ returnTo }),
       setLocale: (locale) => set({ locale }),
       setTheme: (theme) => set({ theme }),
+      setAccent: (accent) => set({ accent }),
       setDefaultBotId: (defaultBotId) => set({ defaultBotId }),
       setXaiApiKey: (xaiApiKey) => set({ xaiApiKey: xaiApiKey.trim().slice(0, 200) }),
       setXaiModel: (xaiModel) => set({ xaiModel: xaiModel.trim().slice(0, 80) || DEFAULT_XAI_MODEL }),
+      setVoicePrefs: (patch) => set((state) => ({ voice: { ...state.voice, ...patch } })),
+      setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
       saveAppData: (appId, key, value) =>
         set((state) => ({
           appData: {
@@ -377,7 +401,15 @@ export const usePocket = create<PocketState>()(
           const missing = SAMPLE_APPS.filter((app) => !ids.has(app.id));
           return { apps: [...state.apps, ...missing] };
         }),
-      resetLocal: () => set((state) => ({ ...fresh(), locale: state.locale, theme: state.theme, notice: null, returnTo: null })),
+      resetLocal: () =>
+        set((state) => ({
+          ...fresh(),
+          locale: state.locale,
+          theme: state.theme,
+          accent: state.accent,
+          notice: null,
+          returnTo: null,
+        })),
       exportBackup: () => {
         const state = get();
         return {
@@ -412,6 +444,9 @@ export const usePocket = create<PocketState>()(
           bots: mergeBots(data.bots),
           caps: { ...emptyCaps, ...data.caps },
           auto: { ...emptyAuto, ...data.auto },
+          voice: state.voice,
+          accent: state.accent,
+          onboardingDone: state.onboardingDone,
           notice: null,
           returnTo: null,
         })),
@@ -440,9 +475,12 @@ export const usePocket = create<PocketState>()(
         notified: state.notified,
         locale: state.locale,
         theme: state.theme,
+        accent: state.accent,
         defaultBotId: state.defaultBotId,
         xaiApiKey: state.xaiApiKey,
         xaiModel: state.xaiModel,
+        voice: state.voice,
+        onboardingDone: state.onboardingDone,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
@@ -452,6 +490,7 @@ export const usePocket = create<PocketState>()(
           bots: mergeBots(saved.bots),
           caps: { ...emptyCaps, ...saved.caps },
           auto: { ...emptyAuto, ...saved.auto },
+          voice: { ...DEFAULT_VOICE_PREFS, ...saved.voice },
           apps: saved.apps ?? current.apps,
           siriLog: saved.siriLog ?? [],
           notified: saved.notified ?? [],
@@ -459,9 +498,11 @@ export const usePocket = create<PocketState>()(
           briefDay: saved.briefDay ?? "",
           locale: isLocale(saved.locale) ? saved.locale : "en",
           theme: isTheme(saved.theme) ? saved.theme : "system",
+          accent: isAccent(saved.accent) ? saved.accent : "coral",
           defaultBotId: typeof saved.defaultBotId === "string" || saved.defaultBotId === null ? saved.defaultBotId : null,
           xaiApiKey: typeof saved.xaiApiKey === "string" ? saved.xaiApiKey : "",
           xaiModel: typeof saved.xaiModel === "string" && saved.xaiModel.trim() ? saved.xaiModel.trim().slice(0, 80) : DEFAULT_XAI_MODEL,
+          onboardingDone: Boolean(saved.onboardingDone),
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
             ...item,
             repeat: item.repeat ?? "none",

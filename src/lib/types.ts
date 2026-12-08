@@ -1,4 +1,4 @@
-export type ViewId = "chat" | "bots" | "apps" | "pocket";
+export type ViewId = "chat" | "bots" | "apps" | "pocket" | "voice" | "reminders";
 
 export type OsChoice = "ios" | "android" | null;
 
@@ -15,6 +15,15 @@ export type ReminderRepeat = "none" | "daily" | "weekly" | "weekdays";
 
 export type ThemeMode = "system" | "light" | "dark";
 
+export type AccentId = "coral" | "ocean" | "forest" | "violet" | "slate";
+
+export type VoicePrefs = {
+  handsFree: boolean;
+  wakeEnabled: boolean;
+  ttsVoiceURI: string;
+  speechRate: number;
+};
+
 export type Reminder = {
   id: string;
   title: string;
@@ -22,6 +31,7 @@ export type Reminder = {
   at?: string | null;
   done: boolean;
   repeat?: ReminderRepeat;
+  notifyId?: number | null;
 };
 
 export type Note = {
