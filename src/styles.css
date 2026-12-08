@@ -36,6 +36,29 @@
   color-scheme: dark;
 }
 
+html[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-raised: #e8eaee;
+  --color-ink: #121417;
+  --color-muted: #5b616a;
+  --color-faint: #7a818b;
+  --color-line: #d5d9e0;
+  --color-accent: #1b1f24;
+  --color-accent-ink: #f2f3f5;
+  --color-danger: #b14a42;
+  --color-scrim: rgb(20 22 26 / 0.45);
+}
+
+.shell-bg {
+  background: #07080a;
+}
+
+html[data-theme="light"] .shell-bg {
+  background: #eceef2;
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;

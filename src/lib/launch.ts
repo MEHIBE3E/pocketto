@@ -5,7 +5,8 @@ import {
   safeShortcutReturn,
   type Intent,
 } from "@/lib/commands";
-import { dict, fill } from "@/lib/i18n";
+import { dict, fill, LOCALE_META } from "@/lib/i18n";
+import { nextReminderAt, notifyKey } from "@/lib/reminders";
 import { sampleName } from "@/lib/sample-apps";
 import { runTurn } from "@/lib/run-turn";
 import { usePocket } from "@/lib/store";
@@ -135,18 +136,36 @@ export function watchReminders() {
     const store = usePocket.getState();
     if (!store.auto.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const due = store.reminders.filter(
-      (item) => item.at && !item.done && !store.notified.includes(item.id) && new Date(item.at).getTime() <= Date.now(),
+      (item) =>
+        item.at &&
+        !item.done &&
+        !store.notified.includes(notifyKey(item.id, item.at)) &&
+        new Date(item.at).getTime() <= Date.now(),
     );
     if (!due.length) return;
-    const ids = due.map((item) => item.id);
+    const keys: string[] = [];
     for (const item of due) {
+      keys.push(notifyKey(item.id, item.at));
       try {
-        new Notification("Pocketto", { body: item.title });
+        new Notification("Pocketto", { body: item.title, tag: notifyKey(item.id, item.at) });
       } catch {
-        /* prohlížeč oznámení odmítl */
+        /* browser refused the notification */
+      }
+      const repeat = item.repeat ?? "none";
+      if (repeat !== "none" && item.at) {
+        const next = nextReminderAt(item.at, repeat);
+        if (next) {
+          const when = new Date(next).toLocaleString(LOCALE_META[store.locale].intl, {
+            day: "numeric",
+            month: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          store.rescheduleReminder(item.id, next, when);
+        }
       }
     }
-    usePocket.setState((state) => ({ notified: [...state.notified, ...ids].slice(-200) }));
+    store.markNotified(keys);
   };
   tick();
   const id = window.setInterval(tick, 30_000);

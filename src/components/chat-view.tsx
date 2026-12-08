@@ -71,7 +71,7 @@ function ChatList({ onPick }: { onPick: () => void }) {
           variant="ghost"
           className="h-11 px-3"
           onClick={() => {
-            createChat(null);
+            createChat();
             onPick();
           }}
         >

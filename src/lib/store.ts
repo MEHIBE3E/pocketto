@@ -2,8 +2,10 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { resolveWhen } from "@/lib/commands";
 import { DEFAULT_BOTS } from "@/lib/bots";
-import { dict, isLocale, type Locale } from "@/lib/i18n";
+import { dict, isLocale, LOCALE_META, type Locale } from "@/lib/i18n";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
+import type { PocketBackup } from "@/lib/backup";
+import { nextReminderAt } from "@/lib/reminders";
 import type {
   AutoPrefs,
   Bot,
@@ -16,7 +18,9 @@ import type {
   OsChoice,
   PocketTab,
   Reminder,
+  ReminderRepeat,
   SiriEntry,
+  ThemeMode,
   ViewId,
 } from "@/lib/types";
 
@@ -39,12 +43,14 @@ type Persisted = {
   briefDay: string;
   notified: string[];
   locale: Locale;
+  theme: ThemeMode;
+  defaultBotId: string | null;
 };
 
 type PocketState = Persisted & {
   notice: string | null;
   returnTo: string | null;
-  createChat: (botId: string | null) => string;
+  createChat: (botId?: string | null) => string;
   openBotChat: (botId: string | null) => void;
   appendMessage: (chatId: string, message: Omit<ChatMessage, "id" | "createdAt">) => string;
   patchMessage: (chatId: string, messageId: string, patch: Partial<ChatMessage>) => void;
@@ -56,9 +62,10 @@ type PocketState = Persisted & {
   setOs: (osChoice: OsChoice) => void;
   addBot: (bot: Omit<Bot, "id" | "builtin">) => void;
   removeBot: (id: string) => void;
-  addReminder: (title: string, when: string, at?: string | null) => void;
+  addReminder: (title: string, when: string, at?: string | null, repeat?: ReminderRepeat) => void;
   toggleReminder: (id: string) => void;
   deleteReminder: (id: string) => void;
+  rescheduleReminder: (id: string, at: string, when: string) => void;
   addNote: (title: string, body: string) => void;
   updateNote: (id: string, title: string, body: string) => void;
   deleteNote: (id: string) => void;
@@ -72,9 +79,14 @@ type PocketState = Persisted & {
   setNotice: (notice: string | null) => void;
   setReturnTo: (returnTo: string | null) => void;
   setLocale: (locale: Locale) => void;
+  setTheme: (theme: ThemeMode) => void;
+  setDefaultBotId: (defaultBotId: string | null) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
   restoreSamples: () => void;
   resetLocal: () => void;
+  exportBackup: () => PocketBackup["data"];
+  importBackup: (data: PocketBackup["data"]) => void;
+  markNotified: (keys: string[]) => void;
 };
 
 const emptyCaps: Caps = { reminders: true, notes: true, calendar: true, miniapps: true };
@@ -100,7 +112,13 @@ function fresh(): Persisted {
     briefDay: "",
     notified: [],
     locale: "en",
+    theme: "system",
+    defaultBotId: null,
   };
+}
+
+function isTheme(value: unknown): value is ThemeMode {
+  return value === "system" || value === "light" || value === "dark";
 }
 
 function untitled(title: string): boolean {
@@ -140,10 +158,11 @@ export const usePocket = create<PocketState>()(
       returnTo: null,
       createChat: (botId) => {
         const id = crypto.randomUUID();
+        const resolved = botId === undefined ? get().defaultBotId : botId;
         const chat: Chat = {
           id,
           title: "",
-          botId,
+          botId: resolved,
           messages: [],
           updatedAt: Date.now(),
         };
@@ -233,7 +252,7 @@ export const usePocket = create<PocketState>()(
         set((state) => ({
           bots: state.bots.filter((bot) => bot.builtin || bot.id !== id),
         })),
-      addReminder: (title, when, at) =>
+      addReminder: (title, when, at, repeat = "none") =>
         set((state) => ({
           reminders: [
             {
@@ -242,16 +261,36 @@ export const usePocket = create<PocketState>()(
               when: when.trim().slice(0, 80),
               at: at === undefined ? (resolveWhen(when)?.toISOString() ?? null) : at,
               done: false,
+              repeat,
             },
             ...state.reminders,
           ].slice(0, 100),
         })),
       toggleReminder: (id) =>
         set((state) => ({
-          reminders: state.reminders.map((item) => (item.id === id ? { ...item, done: !item.done } : item)),
+          reminders: state.reminders.map((item) => {
+            if (item.id !== id) return item;
+            const done = !item.done;
+            if (!done || !item.repeat || item.repeat === "none" || !item.at) {
+              return { ...item, done };
+            }
+            const next = nextReminderAt(item.at, item.repeat);
+            if (!next) return { ...item, done };
+            const label = new Date(next).toLocaleString(LOCALE_META[get().locale].intl, {
+              day: "numeric",
+              month: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            return { ...item, done: false, at: next, when: label };
+          }),
         })),
       deleteReminder: (id) =>
         set((state) => ({ reminders: state.reminders.filter((item) => item.id !== id) })),
+      rescheduleReminder: (id, at, when) =>
+        set((state) => ({
+          reminders: state.reminders.map((item) => (item.id === id ? { ...item, at, when, done: false } : item)),
+        })),
       addNote: (title, body) =>
         set((state) => ({
           notes: [
@@ -314,6 +353,8 @@ export const usePocket = create<PocketState>()(
       setNotice: (notice) => set({ notice }),
       setReturnTo: (returnTo) => set({ returnTo }),
       setLocale: (locale) => set({ locale }),
+      setTheme: (theme) => set({ theme }),
+      setDefaultBotId: (defaultBotId) => set({ defaultBotId }),
       saveAppData: (appId, key, value) =>
         set((state) => ({
           appData: {
@@ -327,7 +368,44 @@ export const usePocket = create<PocketState>()(
           const missing = SAMPLE_APPS.filter((app) => !ids.has(app.id));
           return { apps: [...state.apps, ...missing] };
         }),
-      resetLocal: () => set((state) => ({ ...fresh(), locale: state.locale, notice: null, returnTo: null })),
+      resetLocal: () => set((state) => ({ ...fresh(), locale: state.locale, theme: state.theme, notice: null, returnTo: null })),
+      exportBackup: () => {
+        const state = get();
+        return {
+          chats: state.chats,
+          activeChatId: state.activeChatId,
+          bots: state.bots,
+          reminders: state.reminders,
+          notes: state.notes,
+          events: state.events,
+          apps: state.apps,
+          appData: state.appData,
+          caps: state.caps,
+          view: state.view,
+          pocketTab: state.pocketTab,
+          openAppId: state.openAppId,
+          osChoice: state.osChoice,
+          auto: state.auto,
+          siriLog: state.siriLog,
+          briefDay: state.briefDay,
+          notified: state.notified,
+          locale: state.locale,
+          theme: state.theme,
+          defaultBotId: state.defaultBotId,
+        };
+      },
+      importBackup: (data) =>
+        set((state) => ({
+          ...state,
+          ...data,
+          bots: mergeBots(data.bots),
+          caps: { ...emptyCaps, ...data.caps },
+          auto: { ...emptyAuto, ...data.auto },
+          notice: null,
+          returnTo: null,
+        })),
+      markNotified: (keys) =>
+        set((state) => ({ notified: [...state.notified, ...keys].slice(-400) })),
     }),
     {
       name: STORAGE_KEY,
@@ -350,6 +428,8 @@ export const usePocket = create<PocketState>()(
         briefDay: state.briefDay,
         notified: state.notified,
         locale: state.locale,
+        theme: state.theme,
+        defaultBotId: state.defaultBotId,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
@@ -365,6 +445,12 @@ export const usePocket = create<PocketState>()(
           pocketTab: saved.pocketTab ?? "reminders",
           briefDay: saved.briefDay ?? "",
           locale: isLocale(saved.locale) ? saved.locale : "en",
+          theme: isTheme(saved.theme) ? saved.theme : "system",
+          defaultBotId: typeof saved.defaultBotId === "string" || saved.defaultBotId === null ? saved.defaultBotId : null,
+          reminders: (saved.reminders ?? current.reminders).map((item) => ({
+            ...item,
+            repeat: item.repeat ?? "none",
+          })),
         };
       },
     },

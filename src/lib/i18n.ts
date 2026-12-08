@@ -115,6 +115,18 @@ export type Dict = {
     add: string;
     noReminder: string;
     delete: string;
+    share: string;
+    shared: string;
+    copied: string;
+    shareFailed: string;
+    search: string;
+    searchPlaceholder: string;
+    noSearch: string;
+    repeat: string;
+    repeatNone: string;
+    repeatDaily: string;
+    repeatWeekly: string;
+    repeatWeekdays: string;
     noteTitle: string;
     noteTitlePlaceholder: string;
     noteBody: string;
@@ -164,7 +176,45 @@ export type Dict = {
     calendarIos: string;
     calendarFile: string;
   };
-  settings: { title: string; back: string; language: string; hint: string };
+  settings: {
+    title: string;
+    back: string;
+    language: string;
+    hint: string;
+    appearance: string;
+    theme: string;
+    themeSystem: string;
+    themeLight: string;
+    themeDark: string;
+    defaultChat: string;
+    defaultChatHint: string;
+    defaultPocketto: string;
+    defaultTeam: string;
+    data: string;
+    dataHint: string;
+    export: string;
+    import: string;
+    imported: string;
+    importFailed: string;
+    clear: string;
+    clearConfirm: string;
+    cleared: string;
+    notifications: string;
+    notificationsHint: string;
+    notificationsOn: string;
+    notificationsOff: string;
+    notificationsEnable: string;
+    notificationsBlocked: string;
+    notificationsUnavailable: string;
+    install: string;
+    installHint: string;
+    installAction: string;
+    installReady: string;
+    installManual: string;
+    installUnavailable: string;
+    deploy: string;
+    deployHint: string;
+  };
   launch: {
     done: string;
     remindersOff: string;
@@ -346,6 +396,18 @@ const en: Dict = {
     add: "Add",
     noReminder: "No reminders.",
     delete: "Delete",
+    share: "Share",
+    shared: "Shared.",
+    copied: "Copied.",
+    shareFailed: "Sharing failed.",
+    search: "Search",
+    searchPlaceholder: "Search the pocket",
+    noSearch: "Nothing matches.",
+    repeat: "Repeat",
+    repeatNone: "Once",
+    repeatDaily: "Daily",
+    repeatWeekly: "Weekly",
+    repeatWeekdays: "Weekdays",
     noteTitle: "Title",
     noteTitlePlaceholder: "Weekend shopping",
     noteBody: "Text",
@@ -425,6 +487,39 @@ const en: Dict = {
     back: "Back",
     language: "Language",
     hint: "Pocketto uses this language for the interface and for replies. Commands still work in English and Czech.",
+    appearance: "Appearance",
+    theme: "Theme",
+    themeSystem: "System",
+    themeLight: "Light",
+    themeDark: "Dark",
+    defaultChat: "Default chat",
+    defaultChatHint: "Used when you tap New in the chat list.",
+    defaultPocketto: "Pocketto",
+    defaultTeam: "Team",
+    data: "Data",
+    dataHint: "A backup is a JSON file. Import replaces what is on this device.",
+    export: "Export backup",
+    import: "Import backup",
+    imported: "Backup imported.",
+    importFailed: "That file is not a Pocketto backup.",
+    clear: "Clear pocket data",
+    clearConfirm: "Delete reminders, notes, chats, and apps on this device?",
+    cleared: "Local data cleared.",
+    notifications: "Notifications",
+    notificationsHint: "Timed reminders can ping while Pocketto is open in this browser.",
+    notificationsOn: "On",
+    notificationsOff: "Off",
+    notificationsEnable: "Allow notifications",
+    notificationsBlocked: "Notifications are blocked in the browser.",
+    notificationsUnavailable: "This browser cannot show notifications.",
+    install: "Install",
+    installHint: "Add Pocketto to the home screen for a fuller app feel and offline shell.",
+    installAction: "Install Pocketto",
+    installReady: "Ready to install.",
+    installManual: "Use the browser menu: Add to Home Screen / Install app.",
+    installUnavailable: "Install is not offered in this browser session.",
+    deploy: "Model chat",
+    deployHint: "Longer replies need a host with XAI_API_KEY. Offline reminders, notes, and sample apps still work without it.",
   },
   launch: {
     done: "Done.",
@@ -651,6 +746,18 @@ const cs: Dict = {
     add: "Přidat",
     noReminder: "Žádná připomínka.",
     delete: "Smazat",
+    share: "Sdílet",
+    shared: "Sdíleno.",
+    copied: "Zkopírováno.",
+    shareFailed: "Sdílení selhalo.",
+    search: "Hledat",
+    searchPlaceholder: "Hledat v kapse",
+    noSearch: "Nic neodpovídá.",
+    repeat: "Opakování",
+    repeatNone: "Jednou",
+    repeatDaily: "Denně",
+    repeatWeekly: "Týdně",
+    repeatWeekdays: "Pracovní dny",
     noteTitle: "Název",
     noteTitlePlaceholder: "Nákup na víkend",
     noteBody: "Text",
@@ -730,6 +837,39 @@ const cs: Dict = {
     back: "Zpět",
     language: "Jazyk",
     hint: "Pocketto v tomhle jazyce ukazuje rozhraní a odpovídá. Příkazy můžeš dál psát česky i anglicky.",
+    appearance: "Vzhled",
+    theme: "Motiv",
+    themeSystem: "Systém",
+    themeLight: "Světlý",
+    themeDark: "Tmavý",
+    defaultChat: "Výchozí rozhovor",
+    defaultChatHint: "Použije se po klepnutí na Nový v seznamu rozhovorů.",
+    defaultPocketto: "Pocketto",
+    defaultTeam: "Tým",
+    data: "Data",
+    dataHint: "Záloha je JSON soubor. Import nahradí data na tomto zařízení.",
+    export: "Exportovat zálohu",
+    import: "Importovat zálohu",
+    imported: "Záloha je načtená.",
+    importFailed: "Ten soubor není záloha Pocketto.",
+    clear: "Smazat data kapsy",
+    clearConfirm: "Smazat připomínky, poznámky, rozhovory a aplikace na tomto zařízení?",
+    cleared: "Místní data jsou smazaná.",
+    notifications: "Oznámení",
+    notificationsHint: "Připomínky s časem můžou pípnout, dokud je Pocketto v tomto prohlížeči otevřená.",
+    notificationsOn: "Zapnuto",
+    notificationsOff: "Vypnuto",
+    notificationsEnable: "Povolit oznámení",
+    notificationsBlocked: "Oznámení jsou v prohlížeči zakázaná.",
+    notificationsUnavailable: "Tento prohlížeč oznámení neumí.",
+    install: "Instalace",
+    installHint: "Přidej Pocketto na plochu pro pocit aplikace a offline shell.",
+    installAction: "Nainstalovat Pocketto",
+    installReady: "Připraveno k instalaci.",
+    installManual: "Použij menu prohlížeče: Přidat na plochu / Instalovat aplikaci.",
+    installUnavailable: "Instalace v této relaci prohlížeče nejde nabídnout.",
+    deploy: "Modelový chat",
+    deployHint: "Delší odpovědi potřebují hostitele s XAI_API_KEY. Offline připomínky, poznámky a ukázkové aplikace fungují i bez něj.",
   },
   launch: {
     done: "Hotovo.",

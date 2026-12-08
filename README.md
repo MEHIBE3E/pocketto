@@ -45,10 +45,24 @@ Secrets do not belong in git.
 - **Chat** — Pocketto, or a chosen bot.
 - **Bots** — Ada, Milo, Nora, Leoš, a shared team, and a bot of your own.
 - **Apps** — Shopping, Habits, Focus. A custom mini-app is created in chat when the server has a model.
-- **Pocket** — reminders, notes, calendar, capabilities, and the Siri / Auto panel.
-- **Settings** — language. English and Czech today; another language is a catalog entry in `src/lib/i18n.ts`.
+- **Pocket** — reminders (once / daily / weekly / weekdays), notes, calendar, search, share, capabilities, and the Siri / Auto panel.
+- **Settings** — language, theme, default chat, notifications, install / PWA, export/import backup, and clear data.
 
 On a wide screen the iOS and Android frames sit side by side. On a narrow screen there is one, and the switch is in the status bar.
+
+## Backup and install
+
+Settings can export or import a JSON backup of the pocket. The app registers a service worker and ships icons in the manifest so you can Add to Home Screen. Timed reminders notify while Pocketto is open and notifications are allowed.
+
+Longer model replies need a deployment with `XAI_API_KEY` (for example Vercel). Offline commands and sample apps still work without it.
+
+## Sync to GitHub
+
+Origin is the primary remote. There is no live outbound mirror from Origin to GitHub for this repo. After you push `main` to Origin, sync GitHub with:
+
+```bash
+bash scripts/push-github.sh main
+```
 
 ## Česky
 

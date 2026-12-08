@@ -1,19 +1,22 @@
-import { useContext, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import * as Switch from "@radix-ui/react-switch";
 import { OsContext } from "@/components/frame";
 import { SiriPanel } from "@/components/siri-panel";
 import { Button, Field, TextArea, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { fold } from "@/lib/commands";
+import { shareText } from "@/lib/share";
 import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
-import type { Caps, PocketTab } from "@/lib/types";
+import type { Caps, PocketTab, ReminderRepeat } from "@/lib/types";
 
 export function PocketView() {
   const os = useContext(OsContext);
   const tab = usePocket((state) => state.pocketTab);
   const setTab = usePocket((state) => state.setPocketTab);
   const { m } = useI18n();
+  const [query, setQuery] = useState("");
   const tabs: { id: PocketTab; label: string }[] = [
     { id: "reminders", label: m.pocket.reminders },
     { id: "notes", label: m.pocket.notes },
@@ -29,6 +32,16 @@ export function PocketView() {
       </header>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4">
+          {tab === "reminders" || tab === "notes" || tab === "calendar" ? (
+            <Field label={m.pocket.search}>
+              <TextInput
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={m.pocket.searchPlaceholder}
+                aria-label={m.pocket.search}
+              />
+            </Field>
+          ) : null}
           <div className="flex flex-wrap gap-1 rounded-lg bg-surface p-1" role="tablist">
             {tabs.map((item) => (
               <button
@@ -37,15 +50,18 @@ export function PocketView() {
                 role="tab"
                 aria-selected={tab === item.id}
                 className={cn("h-11 rounded-md px-3 text-sm", tab === item.id ? "bg-raised text-ink" : "text-muted")}
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setTab(item.id);
+                  setQuery("");
+                }}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          {tab === "reminders" ? <Reminders /> : null}
-          {tab === "notes" ? <Notes /> : null}
-          {tab === "calendar" ? <Calendar /> : null}
+          {tab === "reminders" ? <Reminders query={query} /> : null}
+          {tab === "notes" ? <Notes query={query} /> : null}
+          {tab === "calendar" ? <Calendar query={query} /> : null}
           {tab === "siri" ? <SiriPanel /> : null}
           {tab === "caps" ? <Capabilities /> : null}
         </div>
@@ -54,14 +70,33 @@ export function PocketView() {
   );
 }
 
-function Reminders() {
+function matches(query: string, ...parts: string[]) {
+  const needle = fold(query.trim());
+  if (!needle) return true;
+  return parts.some((part) => fold(part).includes(needle));
+}
+
+function Reminders({ query }: { query: string }) {
   const reminders = usePocket((state) => state.reminders);
   const addReminder = usePocket((state) => state.addReminder);
   const toggleReminder = usePocket((state) => state.toggleReminder);
   const deleteReminder = usePocket((state) => state.deleteReminder);
+  const setNotice = usePocket((state) => state.setNotice);
   const [title, setTitle] = useState("");
   const [when, setWhen] = useState("");
+  const [repeat, setRepeat] = useState<ReminderRepeat>("none");
   const { m } = useI18n();
+  const filtered = useMemo(
+    () => reminders.filter((item) => matches(query, item.title, item.when, item.repeat ?? "")),
+    [reminders, query],
+  );
+
+  const repeats: { id: ReminderRepeat; label: string }[] = [
+    { id: "none", label: m.pocket.repeatNone },
+    { id: "daily", label: m.pocket.repeatDaily },
+    { id: "weekly", label: m.pocket.repeatWeekly },
+    { id: "weekdays", label: m.pocket.repeatWeekdays },
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -70,9 +105,10 @@ function Reminders() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!title.trim()) return;
-          addReminder(title, when);
+          addReminder(title, when, undefined, repeat);
           setTitle("");
           setWhen("");
+          setRepeat("none");
         }}
       >
         <Field label={m.pocket.reminder}>
@@ -81,13 +117,28 @@ function Reminders() {
         <Field label={m.pocket.when}>
           <TextInput value={when} onChange={(event) => setWhen(event.target.value)} placeholder={m.pocket.whenPlaceholder} />
         </Field>
+        <Field label={m.pocket.repeat}>
+          <select
+            className="h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink"
+            value={repeat}
+            onChange={(event) => setRepeat(event.target.value as ReminderRepeat)}
+            aria-label={m.pocket.repeat}
+          >
+            {repeats.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Button type="submit" variant="primary" className="self-start" disabled={!title.trim()}>
           {m.pocket.add}
         </Button>
       </form>
       {reminders.length === 0 ? <p className="text-sm text-faint">{m.pocket.noReminder}</p> : null}
+      {reminders.length > 0 && filtered.length === 0 ? <p className="text-sm text-faint">{m.pocket.noSearch}</p> : null}
       <ul className="flex flex-col">
-        {reminders.map((item) => (
+        {filtered.map((item) => (
           <li key={item.id} className="flex items-center gap-3 border-t border-line py-1">
             <button type="button" className="flex min-h-11 flex-1 items-center gap-3 text-left" onClick={() => toggleReminder(item.id)}>
               <span
@@ -101,8 +152,22 @@ function Reminders() {
               <span>
                 <span className={cn(item.done && "text-faint line-through")}>{item.title}</span>
                 {item.when ? <span className="block text-sm text-faint">{item.when}</span> : null}
+                {item.repeat && item.repeat !== "none" ? (
+                  <span className="block text-sm text-faint">
+                    {repeats.find((entry) => entry.id === item.repeat)?.label ?? item.repeat}
+                  </span>
+                ) : null}
               </span>
             </button>
+            <Button
+              variant="ghost"
+              onClick={async () => {
+                const result = await shareText(item.title, [item.title, item.when].filter(Boolean).join("\n"));
+                setNotice(result === "shared" ? m.pocket.shared : result === "copied" ? m.pocket.copied : m.pocket.shareFailed);
+              }}
+            >
+              {m.pocket.share}
+            </Button>
             <Button variant="ghost" onClick={() => deleteReminder(item.id)}>
               {m.pocket.delete}
             </Button>
@@ -113,13 +178,15 @@ function Reminders() {
   );
 }
 
-function Notes() {
+function Notes({ query }: { query: string }) {
   const notes = usePocket((state) => state.notes);
   const addNote = usePocket((state) => state.addNote);
   const deleteNote = usePocket((state) => state.deleteNote);
+  const setNotice = usePocket((state) => state.setNotice);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const { m } = useI18n();
+  const filtered = useMemo(() => notes.filter((note) => matches(query, note.title, note.body)), [notes, query]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -144,14 +211,27 @@ function Notes() {
         </Button>
       </form>
       {notes.length === 0 ? <p className="text-sm text-faint">{m.pocket.noNote}</p> : null}
+      {notes.length > 0 && filtered.length === 0 ? <p className="text-sm text-faint">{m.pocket.noSearch}</p> : null}
       <ul className="flex flex-col gap-3">
-        {notes.map((note) => (
+        {filtered.map((note) => (
           <li key={note.id} className="rounded-lg border border-line p-3">
             <p className="font-medium">{note.title}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{note.body}</p>
-            <Button variant="ghost" className="mt-2 px-0" onClick={() => deleteNote(note.id)}>
-              {m.pocket.delete}
-            </Button>
+            <div className="mt-2 flex gap-2">
+              <Button
+                variant="ghost"
+                className="px-0"
+                onClick={async () => {
+                  const result = await shareText(note.title, `${note.title}\n\n${note.body}`.trim());
+                  setNotice(result === "shared" ? m.pocket.shared : result === "copied" ? m.pocket.copied : m.pocket.shareFailed);
+                }}
+              >
+                {m.pocket.share}
+              </Button>
+              <Button variant="ghost" className="px-0" onClick={() => deleteNote(note.id)}>
+                {m.pocket.delete}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>
@@ -159,14 +239,19 @@ function Notes() {
   );
 }
 
-function Calendar() {
+function Calendar({ query }: { query: string }) {
   const events = usePocket((state) => state.events);
   const addEvent = usePocket((state) => state.addEvent);
   const deleteEvent = usePocket((state) => state.deleteEvent);
+  const setNotice = usePocket((state) => state.setNotice);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const { m } = useI18n();
+  const filtered = useMemo(
+    () => events.filter((item) => matches(query, item.title, item.date, item.time)),
+    [events, query],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -195,8 +280,9 @@ function Calendar() {
         </Button>
       </form>
       {events.length === 0 ? <p className="text-sm text-faint">{m.pocket.noEvent}</p> : null}
+      {events.length > 0 && filtered.length === 0 ? <p className="text-sm text-faint">{m.pocket.noSearch}</p> : null}
       <ul className="flex flex-col">
-        {events.map((item) => (
+        {filtered.map((item) => (
           <li key={item.id} className="flex items-center gap-3 border-t border-line py-2">
             <span className="min-w-0 flex-1">
               <span className="block">{item.title}</span>
@@ -204,6 +290,15 @@ function Calendar() {
                 {item.date} {item.time}
               </span>
             </span>
+            <Button
+              variant="ghost"
+              onClick={async () => {
+                const result = await shareText(item.title, [item.title, `${item.date} ${item.time}`.trim()].filter(Boolean).join("\n"));
+                setNotice(result === "shared" ? m.pocket.shared : result === "copied" ? m.pocket.copied : m.pocket.shareFailed);
+              }}
+            >
+              {m.pocket.share}
+            </Button>
             <Button variant="ghost" onClick={() => deleteEvent(item.id)}>
               {m.pocket.delete}
             </Button>

@@ -11,12 +11,17 @@ export type Caps = {
   miniapps: boolean;
 };
 
+export type ReminderRepeat = "none" | "daily" | "weekly" | "weekdays";
+
+export type ThemeMode = "system" | "light" | "dark";
+
 export type Reminder = {
   id: string;
   title: string;
   when: string;
   at?: string | null;
   done: boolean;
+  repeat?: ReminderRepeat;
 };
 
 export type Note = {

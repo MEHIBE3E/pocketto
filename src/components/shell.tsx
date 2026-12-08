@@ -36,6 +36,13 @@ export function Shell() {
       await consumeLaunch();
       if (!alive) return;
       stop = watchReminders();
+      if ("serviceWorker" in navigator) {
+        try {
+          await navigator.serviceWorker.register("/sw.js");
+        } catch {
+          /* offline shell is optional */
+        }
+      }
     })();
     return () => {
       alive = false;
@@ -46,7 +53,7 @@ export function Shell() {
   const primary: Os = osChoice === "android" ? "android" : "ios";
 
   return (
-    <div className="min-h-dvh bg-[#07080a] text-ink">
+    <div className="shell-bg min-h-dvh text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-5xl items-stretch justify-center gap-6 md:px-6 md:py-6">
         <Phone os="ios" primary={primary} listOpen={listOpen} setListOpen={setListOpen} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} />
         <Phone os="android" primary={primary} listOpen={listOpen} setListOpen={setListOpen} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} />
