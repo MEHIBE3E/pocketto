@@ -1,7 +1,7 @@
 import { interpret } from "@/lib/commands";
 import { dict, fill, type Locale } from "@/lib/i18n";
 import { sampleName } from "@/lib/sample-apps";
-import type { AgentCall, AgentResult, TurnInput } from "@/lib/types";
+import type { AgentCall, AgentResult, AiProviderId, HistoryContentPart, HistoryItem, TurnInput } from "@/lib/types";
 
 const TOOL_NAMES = new Set([
   "create_reminder",
@@ -101,6 +101,35 @@ function clip(value: unknown, max: number): string {
   return typeof value === "string" ? value.slice(0, max) : "";
 }
 
+const PROVIDER_IDS = new Set(["xai", "openai", "gemini", "anthropic", "custom"]);
+
+function parseContentPart(part: unknown): HistoryContentPart | null {
+  if (!part || typeof part !== "object") return null;
+  const row = part as { type?: unknown; text?: unknown; image_url?: { url?: unknown } };
+  if (row.type === "text" && typeof row.text === "string") {
+    return { type: "text", text: row.text.slice(0, 8000) };
+  }
+  if (row.type === "image_url" && typeof row.image_url?.url === "string") {
+    return { type: "image_url", image_url: { url: row.image_url.url.slice(0, 6_000_000) } };
+  }
+  return null;
+}
+
+export function parseHistoryContent(content: unknown): HistoryItem["content"] | null {
+  if (typeof content === "string") return content.slice(0, 8000);
+  if (!Array.isArray(content)) return null;
+  const parts = content.map(parseContentPart).filter((part): part is HistoryContentPart => Boolean(part)).slice(0, 12);
+  return parts.length ? parts : null;
+}
+
+export function historyPlainText(content: HistoryItem["content"]): string {
+  if (typeof content === "string") return content;
+  return content
+    .filter((part): part is Extract<HistoryContentPart, { type: "text" }> => part.type === "text")
+    .map((part) => part.text)
+    .join("\n");
+}
+
 export function parseTurn(input: unknown): TurnInput | null {
   if (!input || typeof input !== "object") return null;
   const raw = input as Partial<TurnInput>;
@@ -130,6 +159,12 @@ export function parseTurn(input: unknown): TurnInput | null {
       })),
     };
   }
+  const provider =
+    typeof persona.provider === "string" && PROVIDER_IDS.has(persona.provider)
+      ? (persona.provider as AiProviderId)
+      : persona.provider === null
+        ? null
+        : undefined;
   return {
     persona: {
       kind,
@@ -143,11 +178,18 @@ export function parseTurn(input: unknown): TurnInput | null {
             brief: clip(bot?.brief, 400),
           }))
         : [],
+      provider,
+      model: typeof persona.model === "string" ? persona.model.slice(0, 80) : persona.model === null ? null : undefined,
     },
     history: history
-      .filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string")
-      .slice(-16)
-      .map((item) => ({ role: item.role, content: item.content.slice(0, 4000) })),
+      .map((item) => {
+        if (!item || (item.role !== "user" && item.role !== "assistant")) return null;
+        const content = parseHistoryContent(item.content);
+        if (content == null) return null;
+        return { role: item.role, content } satisfies HistoryItem;
+      })
+      .filter((item): item is HistoryItem => Boolean(item))
+      .slice(-16),
     context: clip(raw.context, 3500),
     tools,
     toolRound,
@@ -161,7 +203,8 @@ export function localTurn(input: TurnInput): AgentResult {
     const text = input.toolRound.results.map((result) => result.content).filter(Boolean).join(" ") || copy.saved;
     return { ok: true, kind: "message", text };
   }
-  const last = [...input.history].reverse().find((item) => item.role === "user")?.content ?? "";
+  const lastRaw = [...input.history].reverse().find((item) => item.role === "user")?.content ?? "";
+  const last = historyPlainText(lastRaw);
   const intent = interpret(last, input.locale);
   const call = (name: string, args: Record<string, unknown>): AgentResult => ({
     ok: true,

@@ -1,6 +1,10 @@
 import { isLocale, type Locale } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
+import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
+import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
+  AccentId,
+  AiProviderId,
   AutoPrefs,
   Bot,
   CalEvent,
@@ -10,48 +14,61 @@ import type {
   Note,
   OsChoice,
   PocketTab,
+  ProviderConfig,
+  ProvidersState,
   Reminder,
   ReminderRepeat,
   SiriEntry,
   ThemeMode,
   ViewId,
+  VoicePrefs,
 } from "@/lib/types";
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
+
+export type PocketBackupData = {
+  chats: Chat[];
+  activeChatId: string | null;
+  bots: Bot[];
+  reminders: Reminder[];
+  notes: Note[];
+  events: CalEvent[];
+  apps: MiniApp[];
+  appData: Record<string, Record<string, unknown>>;
+  caps: Caps;
+  view: ViewId;
+  pocketTab: PocketTab;
+  openAppId: string | null;
+  osChoice: OsChoice;
+  auto: AutoPrefs;
+  siriLog: SiriEntry[];
+  briefDay: string;
+  notified: string[];
+  locale: Locale;
+  theme: ThemeMode;
+  accent: AccentId;
+  defaultBotId: string | null;
+  xaiApiKey: string;
+  xaiModel: string;
+  providers: ProvidersState;
+  activeProvider: AiProviderId;
+  voice: VoicePrefs;
+  onboardingDone: boolean;
+  backupIncludeKeys: boolean;
+};
 
 export type PocketBackup = {
-  version: typeof BACKUP_VERSION;
+  version: number;
   exportedAt: string;
-  data: {
-    chats: Chat[];
-    activeChatId: string | null;
-    bots: Bot[];
-    reminders: Reminder[];
-    notes: Note[];
-    events: CalEvent[];
-    apps: MiniApp[];
-    appData: Record<string, Record<string, unknown>>;
-    caps: Caps;
-    view: ViewId;
-    pocketTab: PocketTab;
-    openAppId: string | null;
-    osChoice: OsChoice;
-    auto: AutoPrefs;
-    siriLog: SiriEntry[];
-    briefDay: string;
-    notified: string[];
-    locale: Locale;
-    theme: ThemeMode;
-    defaultBotId: string | null;
-    xaiApiKey: string;
-    xaiModel: string;
-  };
+  data: PocketBackupData;
 };
 
 const VIEWS = new Set(["chat", "bots", "apps", "pocket", "voice", "reminders"]);
 const TABS = new Set(["reminders", "notes", "calendar", "caps", "siri"]);
 const THEMES = new Set(["system", "light", "dark"]);
+const ACCENTS = new Set(["coral", "ocean", "forest", "violet", "slate"]);
 const REPEATS = new Set(["none", "daily", "weekly", "weekdays"]);
+const PROVIDERS = new Set<string>(PROVIDER_IDS);
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
@@ -65,7 +82,64 @@ function cleanRepeat(value: unknown): ReminderRepeat {
   return typeof value === "string" && REPEATS.has(value) ? (value as ReminderRepeat) : "none";
 }
 
-export function buildBackup(state: PocketBackup["data"]): PocketBackup {
+function isProviderId(value: unknown): value is AiProviderId {
+  return typeof value === "string" && PROVIDERS.has(value);
+}
+
+function parseVoice(value: unknown): VoicePrefs {
+  const row = asRecord(value);
+  const rate = typeof row.speechRate === "number" && Number.isFinite(row.speechRate) ? row.speechRate : DEFAULT_VOICE_PREFS.speechRate;
+  return {
+    handsFree: Boolean(row.handsFree),
+    wakeEnabled: Boolean(row.wakeEnabled),
+    ttsVoiceURI: typeof row.ttsVoiceURI === "string" ? row.ttsVoiceURI : "",
+    speechRate: Math.min(1.6, Math.max(0.6, rate)),
+  };
+}
+
+export function parseProviders(value: unknown, xaiApiKey = "", xaiModel = ""): ProvidersState {
+  const base = defaultProviders();
+  const incoming = asRecord(value);
+  const next: ProvidersState = { ...base };
+  for (const id of PROVIDER_IDS) {
+    const row = asRecord(incoming[id]);
+    const model =
+      typeof row.model === "string" && row.model.trim() ? row.model.trim().slice(0, 80) : DEFAULT_MODELS[id];
+    const config: ProviderConfig = {
+      id,
+      apiKey: typeof row.apiKey === "string" ? row.apiKey.slice(0, 400) : "",
+      model,
+    };
+    if (id === "custom" || typeof row.baseUrl === "string") {
+      config.baseUrl =
+        typeof row.baseUrl === "string" && row.baseUrl.trim()
+          ? row.baseUrl.trim().replace(/\/$/, "")
+          : base.custom.baseUrl;
+    }
+    next[id] = config;
+  }
+  if (xaiApiKey.trim() && !next.xai.apiKey.trim()) {
+    next.xai = { ...next.xai, apiKey: xaiApiKey.trim().slice(0, 200) };
+  }
+  if (xaiModel.trim()) {
+    next.xai = { ...next.xai, model: xaiModel.trim().slice(0, 80) };
+  }
+  return next;
+}
+
+export function stripBackupKeys(data: PocketBackupData): PocketBackupData {
+  const providers = parseProviders(data.providers);
+  for (const id of PROVIDER_IDS) {
+    providers[id] = { ...providers[id], apiKey: "" };
+  }
+  return {
+    ...data,
+    xaiApiKey: "",
+    providers,
+  };
+}
+
+export function buildBackup(state: PocketBackupData): PocketBackup {
   return {
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -73,7 +147,7 @@ export function buildBackup(state: PocketBackup["data"]): PocketBackup {
   };
 }
 
-export function parseBackup(raw: string): PocketBackup["data"] {
+export function parseBackup(raw: string): PocketBackupData {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
@@ -86,6 +160,11 @@ export function parseBackup(raw: string): PocketBackup["data"] {
   const theme = data.theme;
   const view = data.view;
   const pocketTab = data.pocketTab;
+  const accent = data.accent;
+  const xaiApiKey = typeof data.xaiApiKey === "string" ? data.xaiApiKey.slice(0, 200) : "";
+  const xaiModel =
+    typeof data.xaiModel === "string" && data.xaiModel.trim() ? data.xaiModel.trim().slice(0, 80) : DEFAULT_XAI_MODEL;
+  const providers = parseProviders(data.providers, xaiApiKey, xaiModel);
 
   return {
     chats: asArray<Chat>(data.chats),
@@ -118,9 +197,15 @@ export function parseBackup(raw: string): PocketBackup["data"] {
     notified: asArray<string>(data.notified).filter((item) => typeof item === "string"),
     locale: isLocale(locale) ? locale : "en",
     theme: typeof theme === "string" && THEMES.has(theme) ? (theme as ThemeMode) : "system",
+    accent: typeof accent === "string" && ACCENTS.has(accent) ? (accent as AccentId) : "coral",
     defaultBotId: typeof data.defaultBotId === "string" || data.defaultBotId === null ? (data.defaultBotId as string | null) : null,
-    xaiApiKey: typeof data.xaiApiKey === "string" ? data.xaiApiKey.slice(0, 200) : "",
-    xaiModel: typeof data.xaiModel === "string" && data.xaiModel.trim() ? data.xaiModel.trim().slice(0, 80) : DEFAULT_XAI_MODEL,
+    xaiApiKey: providers.xai.apiKey,
+    xaiModel: providers.xai.model || xaiModel,
+    providers,
+    activeProvider: isProviderId(data.activeProvider) ? data.activeProvider : "xai",
+    voice: Object.keys(asRecord(data.voice)).length ? parseVoice(data.voice) : { ...DEFAULT_VOICE_PREFS },
+    onboardingDone: Boolean(data.onboardingDone),
+    backupIncludeKeys: Boolean(data.backupIncludeKeys),
   };
 }
 

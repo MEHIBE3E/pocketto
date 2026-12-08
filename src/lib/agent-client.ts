@@ -1,8 +1,10 @@
-import { languageOf, localTurn, parseTurn, remoteTurn } from "@/lib/agent-core";
+import { languageOf, localTurn, parseTurn } from "@/lib/agent-core";
+import { providerTurn } from "@/lib/agent-providers";
 import { dict } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
+import { activeProviderHasKey, defaultProviders } from "@/lib/providers";
 import { usePocket } from "@/lib/store";
-import type { AgentResult, TurnInput } from "@/lib/types";
+import type { AgentResult, AiProviderId, TurnInput } from "@/lib/types";
 
 export function isCapacitorRuntime(): boolean {
   if (import.meta.env.VITE_POCKETTO_CAPACITOR) return true;
@@ -16,11 +18,17 @@ export async function runAgentTurn(
   options?: { signal?: AbortSignal },
 ): Promise<AgentResult> {
   const parsed = parseTurn(input) ?? input;
-  const localKey = usePocket.getState().xaiApiKey?.trim();
-  if (localKey) {
-    const model = usePocket.getState().xaiModel?.trim() || DEFAULT_XAI_MODEL;
+  const state = usePocket.getState();
+  const providers = state.providers ?? defaultProviders();
+  const provider: AiProviderId = parsed.persona.provider || state.activeProvider || "xai";
+  const config = providers[provider] ?? providers.xai;
+  const apiKey = (config?.apiKey || (provider === "xai" ? state.xaiApiKey : "") || "").trim();
+  const model = (parsed.persona.model || config?.model || state.xaiModel || DEFAULT_XAI_MODEL).trim();
+  const canCall = Boolean(apiKey) || (provider === "custom" && activeProviderHasKey(providers, "custom"));
+
+  if (canCall) {
     try {
-      return await remoteTurn(parsed, localKey, model);
+      return await providerTurn(parsed, provider, apiKey, model, config?.baseUrl);
     } catch (error) {
       const message = error instanceof Error ? error.message : dict(languageOf(parsed.locale)).agent.modelSilent;
       return { ok: false, error: message };

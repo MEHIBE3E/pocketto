@@ -5,11 +5,15 @@ import { DEFAULT_BOTS } from "@/lib/bots";
 import { dict, isLocale, LOCALE_META, type Locale } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
-import type { PocketBackup } from "@/lib/backup";
+import type { PocketBackupData } from "@/lib/backup";
+import { parseProviders, stripBackupKeys } from "@/lib/backup";
+import { cancelReminderNotification, scheduleReminderNotification } from "@/lib/notifications";
+import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
 import { nextReminderAt } from "@/lib/reminders";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
   AccentId,
+  AiProviderId,
   AutoPrefs,
   Bot,
   CalEvent,
@@ -20,6 +24,8 @@ import type {
   Note,
   OsChoice,
   PocketTab,
+  ProviderConfig,
+  ProvidersState,
   Reminder,
   ReminderRepeat,
   SiriEntry,
@@ -52,8 +58,11 @@ type Persisted = {
   defaultBotId: string | null;
   xaiApiKey: string;
   xaiModel: string;
+  providers: ProvidersState;
+  activeProvider: AiProviderId;
   voice: VoicePrefs;
   onboardingDone: boolean;
+  backupIncludeKeys: boolean;
 };
 
 type PocketState = Persisted & {
@@ -65,12 +74,16 @@ type PocketState = Persisted & {
   patchMessage: (chatId: string, messageId: string, patch: Partial<ChatMessage>) => void;
   setActive: (id: string | null) => void;
   deleteChat: (id: string) => void;
+  renameChat: (id: string, title: string) => void;
+  pinChat: (id: string, pinned?: boolean) => void;
   setView: (view: ViewId) => void;
   setPocketTab: (pocketTab: PocketTab) => void;
   setOpenApp: (id: string | null) => void;
   setOs: (osChoice: OsChoice) => void;
   addBot: (bot: Omit<Bot, "id" | "builtin">) => void;
+  updateBot: (id: string, patch: Partial<Omit<Bot, "id" | "builtin">>) => void;
   removeBot: (id: string) => void;
+  importBot: (raw: unknown) => boolean;
   addReminder: (title: string, when: string, at?: string | null, repeat?: ReminderRepeat) => void;
   toggleReminder: (id: string) => void;
   deleteReminder: (id: string) => void;
@@ -94,13 +107,19 @@ type PocketState = Persisted & {
   setDefaultBotId: (defaultBotId: string | null) => void;
   setXaiApiKey: (xaiApiKey: string) => void;
   setXaiModel: (xaiModel: string) => void;
+  setActiveProvider: (activeProvider: AiProviderId) => void;
+  setProvider: (id: AiProviderId, patch: Partial<Omit<ProviderConfig, "id">>) => void;
+  setProviderKey: (id: AiProviderId, apiKey: string) => void;
+  setProviderModel: (id: AiProviderId, model: string) => void;
+  setProviderBaseUrl: (id: AiProviderId, baseUrl: string) => void;
+  setBackupIncludeKeys: (backupIncludeKeys: boolean) => void;
   setVoicePrefs: (patch: Partial<VoicePrefs>) => void;
   setOnboardingDone: (onboardingDone: boolean) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
   restoreSamples: () => void;
   resetLocal: () => void;
-  exportBackup: () => PocketBackup["data"];
-  importBackup: (data: PocketBackup["data"]) => void;
+  exportBackup: () => PocketBackupData;
+  importBackup: (data: PocketBackupData) => void;
   markNotified: (keys: string[]) => void;
 };
 
@@ -108,6 +127,7 @@ const emptyCaps: Caps = { reminders: true, notes: true, calendar: true, miniapps
 const emptyAuto: AutoPrefs = { notify: false, morning: true };
 
 function fresh(): Persisted {
+  const providers = defaultProviders();
   return {
     chats: [],
     activeChatId: null,
@@ -132,8 +152,11 @@ function fresh(): Persisted {
     defaultBotId: null,
     xaiApiKey: "",
     xaiModel: DEFAULT_XAI_MODEL,
+    providers,
+    activeProvider: "xai",
     voice: { ...DEFAULT_VOICE_PREFS },
     onboardingDone: false,
+    backupIncludeKeys: false,
   };
 }
 
@@ -143,6 +166,10 @@ function isTheme(value: unknown): value is ThemeMode {
 
 function isAccent(value: unknown): value is AccentId {
   return value === "coral" || value === "ocean" || value === "forest" || value === "violet" || value === "slate";
+}
+
+function isProviderId(value: unknown): value is AiProviderId {
+  return typeof value === "string" && (PROVIDER_IDS as string[]).includes(value);
 }
 
 function untitled(title: string): boolean {
@@ -155,6 +182,46 @@ function mergeBots(saved: Bot[] | undefined): Bot[] {
   const ids = new Set(list.map((bot) => bot.id));
   const missing = DEFAULT_BOTS.filter((bot) => !ids.has(bot.id));
   return [...missing, ...list];
+}
+
+function asBotPatch(raw: unknown): Omit<Bot, "id" | "builtin"> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const nested = row.bot && typeof row.bot === "object" ? (row.bot as Record<string, unknown>) : row;
+  const name = typeof nested.name === "string" ? nested.name.trim().slice(0, 32) : "";
+  const brief = typeof nested.brief === "string" ? nested.brief.trim().slice(0, 4000) : "";
+  if (!name) return null;
+  const provider = isProviderId(nested.provider) ? nested.provider : nested.provider === null ? null : undefined;
+  return {
+    name,
+    role: typeof nested.role === "string" ? nested.role.trim().slice(0, 32) : "",
+    brief,
+    emoji: typeof nested.emoji === "string" ? nested.emoji.trim().slice(0, 8) : undefined,
+    color: typeof nested.color === "string" ? nested.color.trim().slice(0, 24) : undefined,
+    provider: provider === undefined ? undefined : provider,
+    model: typeof nested.model === "string" ? nested.model.trim().slice(0, 80) : nested.model === null ? null : undefined,
+  };
+}
+
+function reminderFromState(id: string): Reminder | undefined {
+  return usePocket.getState().reminders.find((item) => item.id === id);
+}
+
+function syncReminderNotification(reminder: Reminder | undefined) {
+  if (!reminder) return;
+  const state = usePocket.getState();
+  void (async () => {
+    if (!state.auto.notify || reminder.done) {
+      await cancelReminderNotification(reminder.notifyId);
+      return;
+    }
+    const notifyId = await scheduleReminderNotification(reminder, dict(state.locale).reminders.notifyBody);
+    if (notifyId && notifyId !== reminder.notifyId) {
+      usePocket.setState((current) => ({
+        reminders: current.reminders.map((item) => (item.id === reminder.id ? { ...item, notifyId } : item)),
+      }));
+    }
+  })();
 }
 
 const STORAGE_KEY = "pocketto";
@@ -189,6 +256,7 @@ export const usePocket = create<PocketState>()(
           botId: resolved,
           messages: [],
           updatedAt: Date.now(),
+          pinned: false,
         };
         set((state) => ({ chats: [chat, ...state.chats], activeChatId: id }));
         return id;
@@ -208,6 +276,7 @@ export const usePocket = create<PocketState>()(
               botId,
               messages: [],
               updatedAt: Date.now(),
+              pinned: false,
             },
             ...state.chats,
           ],
@@ -221,10 +290,9 @@ export const usePocket = create<PocketState>()(
         set((state) => ({
           chats: state.chats.map((chat) => {
             if (chat.id !== chatId) return chat;
-            const title =
-              untitled(chat.title) && message.role === "user"
-                ? message.content.trim().slice(0, 48)
-                : chat.title;
+            const fromText = message.role === "user" ? message.content.trim().slice(0, 48) : "";
+            const fromFile = message.role === "user" ? message.attachments?.[0]?.name ?? "" : "";
+            const title = untitled(chat.title) && message.role === "user" ? fromText || fromFile : chat.title;
             return {
               ...chat,
               title: title || chat.title,
@@ -255,6 +323,18 @@ export const usePocket = create<PocketState>()(
           chats: state.chats.filter((chat) => chat.id !== id),
           activeChatId: state.activeChatId === id ? null : state.activeChatId,
         })),
+      renameChat: (id, title) =>
+        set((state) => ({
+          chats: state.chats.map((chat) =>
+            chat.id === id ? { ...chat, title: title.trim().slice(0, 80), updatedAt: Date.now() } : chat,
+          ),
+        })),
+      pinChat: (id, pinned) =>
+        set((state) => ({
+          chats: state.chats.map((chat) =>
+            chat.id === id ? { ...chat, pinned: pinned ?? !chat.pinned, updatedAt: Date.now() } : chat,
+          ),
+        })),
       setView: (view) => set({ view }),
       setPocketTab: (pocketTab) => set({ pocketTab }),
       setOpenApp: (id) => set({ openAppId: id, view: id ? "apps" : get().view }),
@@ -267,30 +347,56 @@ export const usePocket = create<PocketState>()(
               id: crypto.randomUUID(),
               name: bot.name.trim().slice(0, 32),
               role: bot.role.trim().slice(0, 32) || dict(get().locale).defaults.customRole,
-              brief: bot.brief.trim().slice(0, 400),
+              brief: bot.brief.trim().slice(0, 4000),
               builtin: false,
+              emoji: bot.emoji?.trim().slice(0, 8),
+              color: bot.color?.trim().slice(0, 24),
+              provider: bot.provider ?? null,
+              model: bot.model ?? null,
             },
           ],
+        })),
+      updateBot: (id, patch) =>
+        set((state) => ({
+          bots: state.bots.map((bot) => {
+            if (bot.id !== id) return bot;
+            return {
+              ...bot,
+              name: patch.name !== undefined ? patch.name.trim().slice(0, 32) || bot.name : bot.name,
+              role: patch.role !== undefined ? patch.role.trim().slice(0, 32) : bot.role,
+              brief: patch.brief !== undefined ? patch.brief.trim().slice(0, 4000) : bot.brief,
+              emoji: patch.emoji !== undefined ? patch.emoji.trim().slice(0, 8) : bot.emoji,
+              color: patch.color !== undefined ? patch.color.trim().slice(0, 24) : bot.color,
+              provider: patch.provider !== undefined ? patch.provider : bot.provider,
+              model: patch.model !== undefined ? (patch.model ? patch.model.trim().slice(0, 80) : null) : bot.model,
+            };
+          }),
         })),
       removeBot: (id) =>
         set((state) => ({
           bots: state.bots.filter((bot) => bot.builtin || bot.id !== id),
         })),
-      addReminder: (title, when, at, repeat = "none") =>
+      importBot: (raw) => {
+        const parsed = asBotPatch(raw);
+        if (!parsed) return false;
+        get().addBot(parsed);
+        return true;
+      },
+      addReminder: (title, when, at, repeat = "none") => {
+        const reminder: Reminder = {
+          id: crypto.randomUUID(),
+          title: title.trim().slice(0, 140),
+          when: when.trim().slice(0, 80),
+          at: at === undefined ? (resolveWhen(when)?.toISOString() ?? null) : at,
+          done: false,
+          repeat,
+        };
         set((state) => ({
-          reminders: [
-            {
-              id: crypto.randomUUID(),
-              title: title.trim().slice(0, 140),
-              when: when.trim().slice(0, 80),
-              at: at === undefined ? (resolveWhen(when)?.toISOString() ?? null) : at,
-              done: false,
-              repeat,
-            },
-            ...state.reminders,
-          ].slice(0, 100),
-        })),
-      toggleReminder: (id) =>
+          reminders: [reminder, ...state.reminders].slice(0, 100),
+        }));
+        syncReminderNotification(reminder);
+      },
+      toggleReminder: (id) => {
         set((state) => ({
           reminders: state.reminders.map((item) => {
             if (item.id !== id) return item;
@@ -308,17 +414,31 @@ export const usePocket = create<PocketState>()(
             });
             return { ...item, done: false, at: next, when: label };
           }),
-        })),
-      deleteReminder: (id) =>
-        set((state) => ({ reminders: state.reminders.filter((item) => item.id !== id) })),
-      rescheduleReminder: (id, at, when) =>
+        }));
+        const reminder = reminderFromState(id);
+        if (reminder?.done) {
+          void cancelReminderNotification(reminder.notifyId);
+        } else {
+          syncReminderNotification(reminder);
+        }
+      },
+      deleteReminder: (id) => {
+        const existing = reminderFromState(id);
+        if (existing) void cancelReminderNotification(existing.notifyId);
+        set((state) => ({ reminders: state.reminders.filter((item) => item.id !== id) }));
+      },
+      rescheduleReminder: (id, at, when) => {
         set((state) => ({
           reminders: state.reminders.map((item) => (item.id === id ? { ...item, at, when, done: false } : item)),
-        })),
-      updateReminder: (id, patch) =>
+        }));
+        syncReminderNotification(reminderFromState(id));
+      },
+      updateReminder: (id, patch) => {
         set((state) => ({
           reminders: state.reminders.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-        })),
+        }));
+        syncReminderNotification(reminderFromState(id));
+      },
       addNote: (title, body) =>
         set((state) => ({
           notes: [
@@ -365,7 +485,16 @@ export const usePocket = create<PocketState>()(
           apps: state.apps.map((app) => (app.id === id ? { ...app, pinned: !app.pinned } : app)),
         })),
       setCap: (key, value) => set((state) => ({ caps: { ...state.caps, [key]: value } })),
-      setAuto: (key, value) => set((state) => ({ auto: { ...state.auto, [key]: value } })),
+      setAuto: (key, value) => {
+        set((state) => ({ auto: { ...state.auto, [key]: value } }));
+        if (key !== "notify") return;
+        const reminders = get().reminders;
+        if (value) {
+          for (const reminder of reminders) syncReminderNotification(reminder);
+        } else {
+          for (const reminder of reminders) void cancelReminderNotification(reminder.notifyId);
+        }
+      },
       pushSiri: (phrase, summary) =>
         set((state) => ({
           siriLog: [
@@ -384,8 +513,52 @@ export const usePocket = create<PocketState>()(
       setTheme: (theme) => set({ theme }),
       setAccent: (accent) => set({ accent }),
       setDefaultBotId: (defaultBotId) => set({ defaultBotId }),
-      setXaiApiKey: (xaiApiKey) => set({ xaiApiKey: xaiApiKey.trim().slice(0, 200) }),
-      setXaiModel: (xaiModel) => set({ xaiModel: xaiModel.trim().slice(0, 80) || DEFAULT_XAI_MODEL }),
+      setXaiApiKey: (xaiApiKey) => {
+        const value = xaiApiKey.trim().slice(0, 200);
+        set((state) => ({
+          xaiApiKey: value,
+          providers: {
+            ...state.providers,
+            xai: { ...state.providers.xai, apiKey: value },
+          },
+        }));
+      },
+      setXaiModel: (xaiModel) => {
+        const value = xaiModel.trim().slice(0, 80) || DEFAULT_XAI_MODEL;
+        set((state) => ({
+          xaiModel: value,
+          providers: {
+            ...state.providers,
+            xai: { ...state.providers.xai, model: value },
+          },
+        }));
+      },
+      setActiveProvider: (activeProvider) => set({ activeProvider }),
+      setProvider: (id, patch) =>
+        set((state) => {
+          const current = state.providers[id] ?? { id, apiKey: "", model: DEFAULT_MODELS[id] };
+          const next: ProviderConfig = {
+            ...current,
+            ...patch,
+            id,
+            apiKey: patch.apiKey !== undefined ? patch.apiKey.trim().slice(0, 400) : current.apiKey,
+            model: patch.model !== undefined ? patch.model.trim().slice(0, 80) || DEFAULT_MODELS[id] : current.model,
+            baseUrl: patch.baseUrl !== undefined ? patch.baseUrl.trim().replace(/\/$/, "") : current.baseUrl,
+          };
+          return {
+            providers: { ...state.providers, [id]: next },
+            ...(id === "xai"
+              ? {
+                  xaiApiKey: next.apiKey.slice(0, 200),
+                  xaiModel: next.model,
+                }
+              : {}),
+          };
+        }),
+      setProviderKey: (id, apiKey) => get().setProvider(id, { apiKey }),
+      setProviderModel: (id, model) => get().setProvider(id, { model }),
+      setProviderBaseUrl: (id, baseUrl) => get().setProvider(id, { baseUrl }),
+      setBackupIncludeKeys: (backupIncludeKeys) => set({ backupIncludeKeys }),
       setVoicePrefs: (patch) => set((state) => ({ voice: { ...state.voice, ...patch } })),
       setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
       saveAppData: (appId, key, value) =>
@@ -412,7 +585,7 @@ export const usePocket = create<PocketState>()(
         })),
       exportBackup: () => {
         const state = get();
-        return {
+        const data: PocketBackupData = {
           chats: state.chats,
           activeChatId: state.activeChatId,
           bots: state.bots,
@@ -432,24 +605,42 @@ export const usePocket = create<PocketState>()(
           notified: state.notified,
           locale: state.locale,
           theme: state.theme,
+          accent: state.accent,
           defaultBotId: state.defaultBotId,
           xaiApiKey: state.xaiApiKey,
           xaiModel: state.xaiModel,
+          providers: state.providers,
+          activeProvider: state.activeProvider,
+          voice: state.voice,
+          onboardingDone: state.onboardingDone,
+          backupIncludeKeys: state.backupIncludeKeys,
         };
+        return state.backupIncludeKeys ? data : stripBackupKeys(data);
       },
-      importBackup: (data) =>
+      importBackup: (data) => {
+        const providers = parseProviders(data.providers, data.xaiApiKey, data.xaiModel);
         set((state) => ({
           ...state,
           ...data,
+          providers,
+          xaiApiKey: providers.xai.apiKey,
+          xaiModel: providers.xai.model || DEFAULT_XAI_MODEL,
+          activeProvider: isProviderId(data.activeProvider) ? data.activeProvider : state.activeProvider,
           bots: mergeBots(data.bots),
           caps: { ...emptyCaps, ...data.caps },
           auto: { ...emptyAuto, ...data.auto },
-          voice: state.voice,
-          accent: state.accent,
-          onboardingDone: state.onboardingDone,
+          voice: { ...DEFAULT_VOICE_PREFS, ...data.voice },
+          accent: isAccent(data.accent) ? data.accent : state.accent,
+          onboardingDone: Boolean(data.onboardingDone || state.onboardingDone),
+          backupIncludeKeys: Boolean(data.backupIncludeKeys),
           notice: null,
           returnTo: null,
-        })),
+        }));
+        const next = get();
+        if (next.auto.notify) {
+          for (const reminder of next.reminders) syncReminderNotification(reminder);
+        }
+      },
       markNotified: (keys) =>
         set((state) => ({ notified: [...state.notified, ...keys].slice(-400) })),
     }),
@@ -479,11 +670,15 @@ export const usePocket = create<PocketState>()(
         defaultBotId: state.defaultBotId,
         xaiApiKey: state.xaiApiKey,
         xaiModel: state.xaiModel,
+        providers: state.providers,
+        activeProvider: state.activeProvider,
         voice: state.voice,
         onboardingDone: state.onboardingDone,
+        backupIncludeKeys: state.backupIncludeKeys,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
+        const providers = parseProviders(saved.providers, saved.xaiApiKey, saved.xaiModel);
         return {
           ...current,
           ...saved,
@@ -500,12 +695,19 @@ export const usePocket = create<PocketState>()(
           theme: isTheme(saved.theme) ? saved.theme : "system",
           accent: isAccent(saved.accent) ? saved.accent : "coral",
           defaultBotId: typeof saved.defaultBotId === "string" || saved.defaultBotId === null ? saved.defaultBotId : null,
-          xaiApiKey: typeof saved.xaiApiKey === "string" ? saved.xaiApiKey : "",
-          xaiModel: typeof saved.xaiModel === "string" && saved.xaiModel.trim() ? saved.xaiModel.trim().slice(0, 80) : DEFAULT_XAI_MODEL,
+          providers,
+          activeProvider: isProviderId(saved.activeProvider) ? saved.activeProvider : "xai",
+          xaiApiKey: providers.xai.apiKey,
+          xaiModel: providers.xai.model || DEFAULT_XAI_MODEL,
+          backupIncludeKeys: Boolean(saved.backupIncludeKeys),
           onboardingDone: Boolean(saved.onboardingDone),
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
             ...item,
             repeat: item.repeat ?? "none",
+          })),
+          chats: (saved.chats ?? current.chats).map((chat) => ({
+            ...chat,
+            pinned: Boolean(chat.pinned),
           })),
         };
       },
@@ -536,4 +738,10 @@ export function stopTurn() {
   activeController?.abort();
   activeController = null;
   useRun.getState().setBusy(null);
+}
+
+export function resyncReminderNotifications() {
+  for (const reminder of usePocket.getState().reminders) {
+    syncReminderNotification(reminder);
+  }
 }

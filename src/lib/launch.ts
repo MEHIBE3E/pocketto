@@ -10,11 +10,29 @@ import { nextReminderAt, notifyKey } from "@/lib/reminders";
 import { sampleName } from "@/lib/sample-apps";
 import { runTurn } from "@/lib/run-turn";
 import { usePocket } from "@/lib/store";
+import type { ViewId } from "@/lib/types";
 
-const LAUNCH_KEYS = ["akce", "action", "text", "kdy", "when", "nazev", "name", "title", "den", "day", "date", "cas", "time", "x-success"];
+const LAUNCH_KEYS = [
+  "akce",
+  "action",
+  "text",
+  "kdy",
+  "when",
+  "nazev",
+  "name",
+  "title",
+  "den",
+  "day",
+  "date",
+  "cas",
+  "time",
+  "x-success",
+  "view",
+];
 
 let started = false;
 let watching = false;
+let urlListenerAttached = false;
 
 export async function dispatchIntent(intent: Intent, phrase: string) {
   const store = usePocket.getState();
@@ -93,20 +111,108 @@ export async function runPhrase(phrase: string) {
   await dispatchIntent(interpret(trimmed, usePocket.getState().locale), trimmed);
 }
 
+function hostOf(url: URL): string {
+  const host = (url.hostname || url.host || "").replace(/^\/+/, "").toLowerCase();
+  if (host) return host.split(":")[0] ?? host;
+  return url.pathname.replace(/^\/+/, "").split("/")[0]?.toLowerCase() ?? "";
+}
+
+export async function consumeAppUrl(raw: string): Promise<boolean> {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    try {
+      url = new URL(raw, "pocketto://chat");
+    } catch {
+      return false;
+    }
+  }
+
+  const target = hostOf(url);
+  const text = (url.searchParams.get("text") || url.searchParams.get("title") || "").trim();
+  const store = usePocket.getState();
+  const isScheme = url.protocol === "pocketto:";
+  const viewParam = (url.searchParams.get("view") || "").toLowerCase();
+
+  const openNew = target === "new" || viewParam === "new";
+  const openVoice = target === "voice" || viewParam === "voice";
+  const openChat = target === "chat" || viewParam === "chat" || isScheme;
+  const openReminders = target === "reminders" || viewParam === "reminders";
+
+  if (!openNew && !openVoice && !openChat && !openReminders && !text) return false;
+
+  if (openVoice) {
+    store.setView("voice");
+  } else if (openReminders) {
+    store.setView("reminders");
+  } else if (openNew || openChat || text) {
+    store.setView("chat");
+  }
+
+  if (openNew || text) {
+    const id = store.createChat();
+    store.setActive(id);
+    if (text) await runTurn(text, null, id);
+    return true;
+  }
+
+  return openVoice || openChat || openReminders;
+}
+
+async function attachUrlListener() {
+  if (urlListenerAttached || typeof window === "undefined") return;
+  urlListenerAttached = true;
+  try {
+    const { App } = await import("@capacitor/app");
+    App.addListener("appUrlOpen", (event) => {
+      if (event?.url) void consumeAppUrl(event.url);
+    });
+  } catch {
+    /* web */
+  }
+}
+
 export async function consumeLaunch() {
   if (started || typeof window === "undefined") return;
   started = true;
+  await attachUrlListener();
+
+  let handled = false;
+  try {
+    const { App } = await import("@capacitor/app");
+    const launch = await App.getLaunchUrl();
+    if (launch?.url) handled = await consumeAppUrl(launch.url);
+  } catch {
+    /* web */
+  }
+
   const params = new URLSearchParams(window.location.search);
   const intent = intentFromSearch(params, usePocket.getState().locale);
   const back = safeShortcutReturn(params.get("x-success"));
   if (back) usePocket.getState().setReturnTo(back);
-  if (intent) {
+
+  if (!handled) {
+    const view = (params.get("view") || "").toLowerCase();
+    if (view === "voice" || view === "chat" || view === "reminders" || view === "bots" || view === "apps" || view === "pocket") {
+      usePocket.getState().setView(view as ViewId);
+      handled = true;
+    }
+    if (view === "new" || params.get("action") === "new" || params.get("akce") === "novy") {
+      const id = usePocket.getState().createChat();
+      usePocket.getState().setActive(id);
+      usePocket.getState().setView("chat");
+      handled = true;
+    }
+  }
+
+  if (!handled && intent) {
     const phrase = params.get("text") || params.get("nazev") || params.get("akce") || "";
     await dispatchIntent(intent, phrase);
-  } else {
+  } else if (!handled) {
     takeMorningBrief();
   }
-  if (!params.get("akce") && !params.get("action")) return;
+  if (!params.get("akce") && !params.get("action") && !params.get("view")) return;
   const url = new URL(window.location.href);
   for (const key of LAUNCH_KEYS) url.searchParams.delete(key);
   const next = `${url.pathname}${url.search}${url.hash}`;

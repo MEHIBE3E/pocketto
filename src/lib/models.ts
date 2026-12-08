@@ -64,6 +64,23 @@ export function mergeModelLists(apiIds: string[], selected: string): ModelOption
   return list;
 }
 
+export async function fetchChatModels(
+  provider: import("@/lib/types").AiProviderId,
+  apiKey: string,
+  baseUrl?: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  if (provider === "xai" && apiKey.trim()) {
+    try {
+      return await fetchXaiModels(apiKey, signal);
+    } catch {
+      /* fall through to the generic catalog */
+    }
+  }
+  const { fetchProviderModels } = await import("@/lib/providers");
+  return fetchProviderModels(provider, apiKey, baseUrl, signal);
+}
+
 export async function fetchXaiModels(apiKey: string, signal?: AbortSignal): Promise<string[]> {
   const response = await fetch("https://api.x.ai/v1/models", {
     headers: { authorization: `Bearer ${apiKey}` },
