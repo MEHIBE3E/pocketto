@@ -1,37 +1,39 @@
-# Pocketto Android test build (Play Console)
+# Pocketto Android release (Play Console)
 
 Package id: `app.pocketto`  
-Version: `1.0.0-test` (versionCode `1`)  
-Form: Capacitor WebView that loads the hosted Pocketto URL from `POCKETTO_START_URL` / `capacitor.config.ts`.
+Version: `1.0.0` (versionCode `2`)  
+Form: Capacitor app with **local web assets** (no remote `server.url`). Offline pocket features work without a network. Optional longer chat uses an xAI API key the user pastes in Settings (stored on-device; CORS allows direct `api.x.ai` calls).
 
-## Build the AAB
+## Build
 
 ```bash
 export ANDROID_HOME="$HOME/android-sdk"
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-export POCKETTO_START_URL="https://YOUR-STABLE-HOST"
-cp android/keystore/keystore.properties.example android/keystore/keystore.properties
-# fill passwords, place pocketto-upload.jks next to it
+# Permanent upload keystore lives outside git:
+export POCKETTO_KEYSTORE_DIR=/cursor/stores/bc-a86b3f22-6967-4ff1-bac4-62fef56cb215/media/android/play-upload
 bash scripts/build-android-aab.sh
 ```
 
-Output: `artifacts/pocketto-1.0.0-test.aab`
+Output: `artifacts/pocketto-1.0.0.aab`
 
-## Upload to internal testing
+## Store assets
 
-Play Console API upload needs a service account:
+Agent Store folder:
 
-1. Play Console → Users and permissions → invite a Google Cloud service account with **Release to production, exclude devices, and use Play App Signing** (or at least release to testing tracks).
-2. Enable **Google Play Android Developer API** on that Cloud project.
-3. Create the app listing `app.pocketto` once in Play Console (API cannot always create the first store listing for a new developer account).
-4. Run:
+`/cursor/stores/bc-a86b3f22-6967-4ff1-bac4-62fef56cb215/media/android/store-listing/`
+
+Contains icon-512, feature graphic, phone screenshots, and EN/CS listing text.
+
+## Upload
+
+Needs a Play Console service account JSON and an app listing for `app.pocketto`:
 
 ```bash
-PLAY_SERVICE_ACCOUNT_JSON=/path/to/key.json bash scripts/upload-play-internal.sh
+PLAY_SERVICE_ACCOUNT_JSON=/path/key.json npm run android:upload:internal
 ```
 
-Without that JSON, upload the AAB manually: Play Console → Testing → Internal testing → Create release.
+Or upload the AAB manually to Internal testing.
 
-## Hosting note
+## Privacy
 
-The WebView needs a lasting HTTPS URL. A Vercel temporary deploy expires in about an hour. Claim or redeploy Pocketto to a stable host before inviting testers, then rebuild the AAB with `POCKETTO_START_URL` set to that host.
+`public/privacy.html` ships inside the app. Play Console still asks for a **public HTTPS** privacy-policy URL on the store listing — host that file somewhere public when creating the listing.

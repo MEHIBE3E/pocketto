@@ -64,12 +64,11 @@ Origin is the primary remote. There is no live outbound mirror from Origin to Gi
 bash scripts/push-github.sh main
 ```
 
-## Android test build
+## Android release build
 
-A Capacitor Android wrapper (`app.pocketto`) builds a signed Play App Bundle for internal testing. See [docs/android-play-test.md](docs/android-play-test.md).
+A Capacitor Android wrapper (`app.pocketto`) bundles the UI as local assets for Play internal testing. Offline pocket features work without a server. An optional xAI API key in Settings enables longer chat on-device. See [docs/android-play-test.md](docs/android-play-test.md).
 
 ```bash
-export POCKETTO_START_URL="https://YOUR-STABLE-HOST"
 npm run android:aab
 ```
 

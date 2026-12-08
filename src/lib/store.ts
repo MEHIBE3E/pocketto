@@ -45,6 +45,7 @@ type Persisted = {
   locale: Locale;
   theme: ThemeMode;
   defaultBotId: string | null;
+  xaiApiKey: string;
 };
 
 type PocketState = Persisted & {
@@ -81,6 +82,7 @@ type PocketState = Persisted & {
   setLocale: (locale: Locale) => void;
   setTheme: (theme: ThemeMode) => void;
   setDefaultBotId: (defaultBotId: string | null) => void;
+  setXaiApiKey: (xaiApiKey: string) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
   restoreSamples: () => void;
   resetLocal: () => void;
@@ -114,6 +116,7 @@ function fresh(): Persisted {
     locale: "en",
     theme: "system",
     defaultBotId: null,
+    xaiApiKey: "",
   };
 }
 
@@ -355,6 +358,7 @@ export const usePocket = create<PocketState>()(
       setLocale: (locale) => set({ locale }),
       setTheme: (theme) => set({ theme }),
       setDefaultBotId: (defaultBotId) => set({ defaultBotId }),
+      setXaiApiKey: (xaiApiKey) => set({ xaiApiKey: xaiApiKey.trim().slice(0, 200) }),
       saveAppData: (appId, key, value) =>
         set((state) => ({
           appData: {
@@ -392,6 +396,7 @@ export const usePocket = create<PocketState>()(
           locale: state.locale,
           theme: state.theme,
           defaultBotId: state.defaultBotId,
+          xaiApiKey: state.xaiApiKey,
         };
       },
       importBackup: (data) =>
@@ -430,6 +435,7 @@ export const usePocket = create<PocketState>()(
         locale: state.locale,
         theme: state.theme,
         defaultBotId: state.defaultBotId,
+        xaiApiKey: state.xaiApiKey,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
@@ -447,6 +453,7 @@ export const usePocket = create<PocketState>()(
           locale: isLocale(saved.locale) ? saved.locale : "en",
           theme: isTheme(saved.theme) ? saved.theme : "system",
           defaultBotId: typeof saved.defaultBotId === "string" || saved.defaultBotId === null ? saved.defaultBotId : null,
+          xaiApiKey: typeof saved.xaiApiKey === "string" ? saved.xaiApiKey : "",
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
             ...item,
             repeat: item.repeat ?? "none",

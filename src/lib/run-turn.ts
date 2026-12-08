@@ -1,5 +1,5 @@
 import { applyTool, parseToolArgs } from "@/lib/apply-tool";
-import { agentTurn } from "@/lib/agent";
+import { runAgentTurn } from "@/lib/agent-client";
 import { presentBot } from "@/lib/bots";
 import { pocketContext, toolsForCaps } from "@/lib/context";
 import { dict } from "@/lib/i18n";
@@ -65,8 +65,8 @@ export async function runTurn(text: string, botId: string | null, chatId: string
     const state = usePocket.getState();
     const caps = state.caps;
     const prior = historyFor(id);
-    const first = await agentTurn({
-      data: {
+    const first = await runAgentTurn(
+      {
         persona: personaFor(botId),
         history: prior,
         context: pocketContext(state, caps, state.locale),
@@ -74,8 +74,8 @@ export async function runTurn(text: string, botId: string | null, chatId: string
         toolRound: null,
         locale: state.locale,
       },
-      signal: controller.signal,
-    });
+      { signal: controller.signal },
+    );
     if (controller.signal.aborted) return;
     if (!first.ok || first.kind === "message") {
       usePocket.getState().appendMessage(id, {
@@ -115,8 +115,8 @@ export async function runTurn(text: string, botId: string | null, chatId: string
       content: first.text,
       steps,
     });
-    const second = await agentTurn({
-      data: {
+    const second = await runAgentTurn(
+      {
         persona: personaFor(botId),
         history: prior,
         context: pocketContext(usePocket.getState(), caps, usePocket.getState().locale),
@@ -124,8 +124,8 @@ export async function runTurn(text: string, botId: string | null, chatId: string
         toolRound: { assistantText: first.text, calls: first.calls, results },
         locale: usePocket.getState().locale,
       },
-      signal: controller.signal,
-    });
+      { signal: controller.signal },
+    );
     if (controller.signal.aborted) return;
     const finalText = !second.ok
       ? second.error

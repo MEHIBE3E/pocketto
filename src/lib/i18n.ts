@@ -214,6 +214,13 @@ export type Dict = {
     installUnavailable: string;
     deploy: string;
     deployHint: string;
+    modelKey: string;
+    modelKeyHint: string;
+    modelKeyPlaceholder: string;
+    modelKeySave: string;
+    modelKeyClear: string;
+    modelKeySaved: string;
+    modelKeyCleared: string;
   };
   launch: {
     done: string;
@@ -519,7 +526,14 @@ const en: Dict = {
     installManual: "Use the browser menu: Add to Home Screen / Install app.",
     installUnavailable: "Install is not offered in this browser session.",
     deploy: "Model chat",
-    deployHint: "Longer replies need a host with XAI_API_KEY. Offline reminders, notes, and sample apps still work without it.",
+    deployHint: "Longer replies can use a server key, or your own xAI API key stored only on this device.",
+    modelKey: "xAI API key",
+    modelKeyHint: "Optional. Stored only in this browser or app. Calls api.x.ai directly from the device.",
+    modelKeyPlaceholder: "xai-…",
+    modelKeySave: "Save key",
+    modelKeyClear: "Remove key",
+    modelKeySaved: "API key saved on this device.",
+    modelKeyCleared: "API key removed.",
   },
   launch: {
     done: "Done.",
@@ -584,8 +598,8 @@ const en: Dict = {
     saved: "Saved.",
     emptyPocket: "The pocket is empty.",
     appWhere: "{name} is in the Apps tab. From Siri, “Open {open}” opens it.",
-    needKey: "I can build a new mini-app when the server has XAI_API_KEY. Shopping, Habits, and Focus are already in Apps.",
-    offline: "Without a model on the server I can file sentences into the pocket: remind, note, event, what do I have today. A longer chat runs when the deployment has XAI_API_KEY.",
+    needKey: "I can build a new mini-app when an xAI API key is set in Settings, or when the server has XAI_API_KEY. Shopping, Habits, and Focus are already in Apps.",
+    offline: "Without a model key I can file sentences into the pocket: remind, note, event, what do I have today. Add your xAI API key in Settings for a longer chat.",
     invalid: "Invalid request.",
     rate: "Too many requests. Try again in a moment.",
     modelStatus: "The model did not answer ({status}). {detail}",
@@ -869,7 +883,14 @@ const cs: Dict = {
     installManual: "Použij menu prohlížeče: Přidat na plochu / Instalovat aplikaci.",
     installUnavailable: "Instalace v této relaci prohlížeče nejde nabídnout.",
     deploy: "Modelový chat",
-    deployHint: "Delší odpovědi potřebují hostitele s XAI_API_KEY. Offline připomínky, poznámky a ukázkové aplikace fungují i bez něj.",
+    deployHint: "Delší odpovědi můžou použít serverový klíč, nebo vlastní xAI API klíč uložený jen na tomto zařízení.",
+    modelKey: "xAI API klíč",
+    modelKeyHint: "Volitelné. Ukládá se jen v tomto prohlížeči nebo aplikaci. Volá api.x.ai přímo ze zařízení.",
+    modelKeyPlaceholder: "xai-…",
+    modelKeySave: "Uložit klíč",
+    modelKeyClear: "Odstranit klíč",
+    modelKeySaved: "API klíč je uložený na tomto zařízení.",
+    modelKeyCleared: "API klíč je odstraněný.",
   },
   launch: {
     done: "Hotovo.",
@@ -934,8 +955,8 @@ const cs: Dict = {
     saved: "Uloženo.",
     emptyPocket: "Pocketto je prázdné.",
     appWhere: "{name} je v záložce Aplikace. Ze Siri ji otevře věta „Otevři {open}“.",
-    needKey: "Novou miniaplikaci složím, když je na serveru XAI_API_KEY. Ukázky Nákup, Návyky a Soustředění už v Aplikacích jsou.",
-    offline: "Bez modelu na serveru umím věty do kapsy: připomeň, poznámka, událost, co mám dnes. Delší rozhovor běží, když nasazení dostane XAI_API_KEY.",
+    needKey: "Novou miniaplikaci složím, když je v Nastavení xAI API klíč, nebo když je na serveru XAI_API_KEY. Ukázky Nákup, Návyky a Soustředění už v Aplikacích jsou.",
+    offline: "Bez modelového klíče umím věty do kapsy: připomeň, poznámka, událost, co mám dnes. Delší rozhovor zapneš vlastním xAI API klíčem v Nastavení.",
     invalid: "Neplatný požadavek.",
     rate: "Příliš mnoho požadavků. Zkus to za chvíli.",
     modelStatus: "Model neodpověděl ({status}). {detail}",

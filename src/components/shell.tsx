@@ -8,6 +8,7 @@ import { PocketView } from "@/components/pocket-view";
 import { SettingsView } from "@/components/settings-view";
 import { cn } from "@/lib/cn";
 import { LOCALE_META } from "@/lib/i18n";
+import { isCapacitorRuntime } from "@/lib/agent-client";
 import { consumeLaunch, watchReminders } from "@/lib/launch";
 import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
@@ -32,11 +33,15 @@ export function Shell() {
       await usePocket.persist.rehydrate();
       if (!alive) return;
       const choice = usePocket.getState().osChoice;
-      if (!choice && /iPad|iPhone|iPod/.test(navigator.userAgent)) usePocket.getState().setOs("ios");
+      if (!choice) {
+        if (/iPad|iPhone|iPod/.test(navigator.userAgent)) usePocket.getState().setOs("ios");
+        else if (isCapacitorRuntime() || /Android/i.test(navigator.userAgent)) usePocket.getState().setOs("android");
+      }
       await consumeLaunch();
       if (!alive) return;
       stop = watchReminders();
-      if ("serviceWorker" in navigator) {
+      const capacitor = isCapacitorRuntime();
+      if (!capacitor && "serviceWorker" in navigator) {
         try {
           await navigator.serviceWorker.register("/sw.js");
         } catch {
@@ -50,7 +55,24 @@ export function Shell() {
     };
   }, []);
 
-  const primary: Os = osChoice === "android" ? "android" : "ios";
+  const native = isCapacitorRuntime();
+  const primary: Os = osChoice === "android" || (native && osChoice !== "ios") ? "android" : "ios";
+
+  if (native) {
+    return (
+      <div className="shell-bg min-h-dvh text-ink">
+        <Phone
+          os={primary}
+          primary={primary}
+          listOpen={listOpen}
+          setListOpen={setListOpen}
+          settingsOpen={settingsOpen}
+          setSettingsOpen={setSettingsOpen}
+          native
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="shell-bg min-h-dvh text-ink">
@@ -69,6 +91,7 @@ function Phone({
   setListOpen,
   settingsOpen,
   setSettingsOpen,
+  native = false,
 }: {
   os: Os;
   primary: Os;
@@ -76,6 +99,7 @@ function Phone({
   setListOpen: (open: boolean) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  native?: boolean;
 }) {
   const view = usePocket((state) => state.view);
   const setView = usePocket((state) => state.setView);
@@ -87,17 +111,23 @@ function Phone({
     <DeviceFrame
       os={os}
       className={cn(
-        "md:max-w-[390px] md:rounded-[28px] md:border md:border-line md:shadow-2xl",
-        visible ? "flex w-full" : "hidden xl:flex xl:w-[390px]",
+        native
+          ? "flex h-dvh w-full"
+          : "md:max-w-[390px] md:rounded-[28px] md:border md:border-line md:shadow-2xl",
+        !native && (visible ? "flex w-full" : "hidden xl:flex xl:w-[390px]"),
       )}
     >
       <div className="flex h-8 shrink-0 items-center justify-between px-4 text-xs text-faint">
         <Clock />
         <span className="flex items-center gap-2">
-          <button type="button" className="h-8 text-xs text-muted xl:hidden" onClick={() => setOs(os === "ios" ? "android" : "ios")}>
-            {os === "android" ? "Android" : "iOS"}
-          </button>
-          <span className="hidden xl:inline">{os === "android" ? "Android" : "iOS"}</span>
+          {!native ? (
+            <>
+              <button type="button" className="h-8 text-xs text-muted xl:hidden" onClick={() => setOs(os === "ios" ? "android" : "ios")}>
+                {os === "android" ? "Android" : "iOS"}
+              </button>
+              <span className="hidden xl:inline">{os === "android" ? "Android" : "iOS"}</span>
+            </>
+          ) : null}
           <button
             type="button"
             className="grid h-8 w-8 place-items-center"

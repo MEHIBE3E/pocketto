@@ -42,6 +42,7 @@ export type PocketBackup = {
     locale: Locale;
     theme: ThemeMode;
     defaultBotId: string | null;
+    xaiApiKey: string;
   };
 };
 
@@ -116,6 +117,7 @@ export function parseBackup(raw: string): PocketBackup["data"] {
     locale: isLocale(locale) ? locale : "en",
     theme: typeof theme === "string" && THEMES.has(theme) ? (theme as ThemeMode) : "system",
     defaultBotId: typeof data.defaultBotId === "string" || data.defaultBotId === null ? (data.defaultBotId as string | null) : null,
+    xaiApiKey: typeof data.xaiApiKey === "string" ? data.xaiApiKey.slice(0, 200) : "",
   };
 }
 

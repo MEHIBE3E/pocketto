@@ -7,7 +7,7 @@ import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
 import { cn } from "@/lib/cn";
 import type { ThemeMode } from "@/lib/types";
-import { Button } from "@/components/ui";
+import { Button, Field, TextInput } from "@/components/ui";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -27,10 +27,13 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
   const importBackup = usePocket((state) => state.importBackup);
   const resetLocal = usePocket((state) => state.resetLocal);
   const setNotice = usePocket((state) => state.setNotice);
+  const xaiApiKey = usePocket((state) => state.xaiApiKey);
+  const setXaiApiKey = usePocket((state) => state.setXaiApiKey);
   const fileRef = useRef<HTMLInputElement>(null);
   const [perm, setPerm] = useState<NotificationPermission | "off">("off");
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const [keyDraft, setKeyDraft] = useState(xaiApiKey);
 
   useEffect(() => {
     setPerm(typeof Notification === "undefined" ? "off" : Notification.permission);
@@ -251,6 +254,38 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
           <section className="flex flex-col gap-3">
             <h2 className="text-sm text-muted">{m.settings.deploy}</h2>
             <p className="text-sm text-faint">{m.settings.deployHint}</p>
+            <Field label={m.settings.modelKey}>
+              <TextInput
+                type="password"
+                autoComplete="off"
+                value={keyDraft}
+                onChange={(event) => setKeyDraft(event.target.value)}
+                placeholder={m.settings.modelKeyPlaceholder}
+              />
+            </Field>
+            <p className="text-sm text-faint">{m.settings.modelKeyHint}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setXaiApiKey(keyDraft);
+                  setKeyDraft(keyDraft.trim());
+                  setNotice(m.settings.modelKeySaved);
+                }}
+              >
+                {m.settings.modelKeySave}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setXaiApiKey("");
+                  setKeyDraft("");
+                  setNotice(m.settings.modelKeyCleared);
+                }}
+              >
+                {m.settings.modelKeyClear}
+              </Button>
+            </div>
           </section>
         </div>
       </div>

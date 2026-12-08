@@ -11,7 +11,8 @@
     "preview:restart": "node scripts/preview.mjs restart",
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
-    "android:sync": "npx cap sync android",
+    "build:capacitor": "vite build --config vite.capacitor.config.ts",
+    "android:sync": "npm run build:capacitor && npx cap sync android",
     "android:aab": "bash scripts/build-android-aab.sh",
     "android:upload:internal": "bash scripts/upload-play-internal.sh"
   },
