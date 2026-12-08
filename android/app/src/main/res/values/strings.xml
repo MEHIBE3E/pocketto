@@ -4,4 +4,16 @@
     <string name="title_activity_main">Pocketto</string>
     <string name="package_name">app.pocketto</string>
     <string name="custom_url_scheme">app.pocketto</string>
+
+    <!-- App shortcuts -->
+    <string name="shortcut_new_chat_short">New chat</string>
+    <string name="shortcut_new_chat_long">Start a new chat</string>
+    <string name="shortcut_voice_short">Voice</string>
+    <string name="shortcut_voice_long">Open voice mode</string>
+
+    <!-- Home-screen widget -->
+    <string name="widget_name">Pocketto</string>
+    <string name="widget_description">Quick actions for new chat and voice</string>
+    <string name="widget_new_chat">New chat</string>
+    <string name="widget_voice">Voice</string>
 </resources>

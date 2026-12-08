@@ -10,7 +10,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-VERSION_NAME="${POCKETTO_VERSION_NAME:-1.1.0}"
+VERSION_NAME="${POCKETTO_VERSION_NAME:-1.2.0}"
 mkdir -p android/keystore
 rm -f android/keystore/keystore.properties
 

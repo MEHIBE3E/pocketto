@@ -17,6 +17,20 @@ export type ThemeMode = "system" | "light" | "dark";
 
 export type AccentId = "coral" | "ocean" | "forest" | "violet" | "slate";
 
+export type AiProviderId = "xai" | "openai" | "gemini" | "anthropic" | "custom";
+
+export type AttachmentKind = "image" | "pdf" | "text" | "file";
+
+export type ChatAttachment = {
+  id: string;
+  kind: AttachmentKind;
+  name: string;
+  mime: string;
+  dataUrl?: string;
+  textExtract?: string;
+  size: number;
+};
+
 export type VoicePrefs = {
   handsFree: boolean;
   wakeEnabled: boolean;
@@ -64,6 +78,10 @@ export type Bot = {
   role: string;
   brief: string;
   builtin: boolean;
+  emoji?: string;
+  color?: string;
+  provider?: AiProviderId | null;
+  model?: string | null;
 };
 
 export type Step = {
@@ -78,6 +96,7 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  attachments?: ChatAttachment[];
   steps?: Step[];
   createdAt: number;
 };
@@ -88,7 +107,17 @@ export type Chat = {
   botId: string | null;
   messages: ChatMessage[];
   updatedAt: number;
+  pinned?: boolean;
 };
+
+export type ProviderConfig = {
+  id: AiProviderId;
+  apiKey: string;
+  model: string;
+  baseUrl?: string;
+};
+
+export type ProvidersState = Record<AiProviderId, ProviderConfig>;
 
 export type ToolName =
   | "create_reminder"
@@ -103,9 +132,18 @@ export type Persona = {
   role: string;
   brief: string;
   roster: { name: string; role: string; brief: string }[];
+  provider?: AiProviderId | null;
+  model?: string | null;
 };
 
-export type HistoryItem = { role: "user" | "assistant"; content: string };
+export type HistoryContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+export type HistoryItem = {
+  role: "user" | "assistant";
+  content: string | HistoryContentPart[];
+};
 
 export type ToolRound = {
   assistantText: string;
