@@ -56,3 +56,7 @@ export function voiceErrorKind(code: VoiceErrorCode | string): VoiceErrorKind {
   if (mapped === "NO_SPEECH_SERVICE") return "speech";
   return "other";
 }
+
+export function shouldRestartContinuousListen(error: unknown): boolean {
+  return mapVoiceError(error) === "NO_MATCH";
+}

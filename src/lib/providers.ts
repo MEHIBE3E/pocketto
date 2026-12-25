@@ -67,6 +67,9 @@ export async function fetchProviderModels(
     // Anthropic has no public models list endpoint comparable to OpenAI; use builtins.
     return BUILTIN_PROVIDER_MODELS.anthropic;
   }
+  if (!apiKey.trim() && provider !== "custom") {
+    return BUILTIN_PROVIDER_MODELS[provider];
+  }
   const root = providerEndpoint(provider, baseUrl);
   const headers: Record<string, string> = {};
   if (apiKey.trim()) headers.authorization = `Bearer ${apiKey.trim()}`;

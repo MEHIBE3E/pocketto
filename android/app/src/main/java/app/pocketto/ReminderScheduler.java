@@ -125,7 +125,7 @@ public final class ReminderScheduler {
                     /* keep previous fields */
                 }
                 nextItems.put(row);
-                cancelOne(context, row.optInt("notifyId", 0));
+                cancelAlarm(context, row.optInt("notifyId", 0));
             }
         }
         writeSnapshot(context, nextItems);
@@ -233,17 +233,21 @@ public final class ReminderScheduler {
             JSONObject row = items.optJSONObject(i);
             if (row == null) continue;
             int notifyId = row.optInt("notifyId", 0);
-            if (notifyId > 0 && seen.add(notifyId)) cancelOne(context, notifyId);
+            if (notifyId > 0 && seen.add(notifyId)) cancelAlarm(context, notifyId);
         }
     }
 
-    static void cancelOne(Context context, int notifyId) {
+    static void cancelAlarm(Context context, int notifyId) {
         if (notifyId <= 0) return;
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return;
         PendingIntent pending = alarmIntent(context, "", notifyId);
         alarms.cancel(pending);
         pending.cancel();
+    }
+
+    static void cancelOne(Context context, int notifyId) {
+        cancelAlarm(context, notifyId);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) manager.cancel(notifyId);
     }

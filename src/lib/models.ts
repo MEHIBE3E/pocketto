@@ -1,3 +1,5 @@
+import type { AiProviderId } from "@/lib/types";
+
 export type ModelOption = {
   id: string;
   label?: string;
@@ -65,11 +67,15 @@ export function mergeModelLists(apiIds: string[], selected: string): ModelOption
 }
 
 export async function fetchChatModels(
-  provider: import("@/lib/types").AiProviderId,
+  provider: AiProviderId,
   apiKey: string,
   baseUrl?: string,
   signal?: AbortSignal,
 ): Promise<string[]> {
+  const { BUILTIN_PROVIDER_MODELS, fetchProviderModels } = await import("@/lib/providers");
+  if (!apiKey.trim() && provider !== "custom") {
+    return provider === "xai" ? BUILTIN_MODELS.map((item) => item.id) : BUILTIN_PROVIDER_MODELS[provider];
+  }
   if (provider === "xai" && apiKey.trim()) {
     try {
       return await fetchXaiModels(apiKey, signal);
@@ -77,7 +83,6 @@ export async function fetchChatModels(
       /* fall through to the generic catalog */
     }
   }
-  const { fetchProviderModels } = await import("@/lib/providers");
   return fetchProviderModels(provider, apiKey, baseUrl, signal);
 }
 

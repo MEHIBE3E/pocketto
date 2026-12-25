@@ -1,6 +1,6 @@
 import { isAndroidNative, PockettoNative } from "@/lib/pocketto-native";
 import type { VoicePrefs } from "@/lib/types";
-import { mapVoiceError } from "@/lib/voice-errors";
+import { mapVoiceError, shouldRestartContinuousListen } from "@/lib/voice-errors";
 
 export const DEFAULT_VOICE_PREFS: VoicePrefs = {
   handsFree: false,
@@ -174,7 +174,7 @@ export function listenContinuous(
         },
         (error) => {
           if (stopped) return;
-          if (error === "NO_MATCH" || error === "CANCELLED") {
+          if (shouldRestartContinuousListen(error)) {
             start();
             return;
           }

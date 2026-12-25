@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mapVoiceError, voiceErrorKind } from "./voice-errors.ts";
+import { mapVoiceError, shouldRestartContinuousListen, voiceErrorKind } from "./voice-errors.ts";
 
 describe("mapVoiceError", () => {
   it("maps permission failures to PERMISSION_DENIED", () => {
@@ -30,5 +30,13 @@ describe("voiceErrorKind", () => {
     assert.equal(voiceErrorKind("PERMISSION_DENIED"), "mic");
     assert.equal(voiceErrorKind("NO_SPEECH_SERVICE"), "speech");
     assert.equal(voiceErrorKind("NO_MATCH"), "other");
+  });
+});
+
+describe("shouldRestartContinuousListen", () => {
+  it("restarts only after NO_MATCH, not after CANCELLED", () => {
+    assert.equal(shouldRestartContinuousListen("NO_MATCH"), true);
+    assert.equal(shouldRestartContinuousListen("CANCELLED"), false);
+    assert.equal(shouldRestartContinuousListen("PERMISSION_DENIED"), false);
   });
 });

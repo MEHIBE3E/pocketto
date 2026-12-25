@@ -10,6 +10,7 @@ import { isAndroidNative } from "@/lib/pocketto-native";
 import { nextReminderAt, notifyKey } from "@/lib/reminders";
 import { consumeNativeShares } from "@/lib/share-intake";
 import { requestOpenUrlConfirm } from "@/lib/open-url-confirm";
+import { beginShortcutRun, endShortcutRun } from "@/lib/shortcut-run-lock";
 import { runShortcut } from "@/lib/shortcuts";
 import { hydrateNativeReminders, usePocket } from "@/lib/store";
 import { sampleName } from "@/lib/sample-apps";
@@ -323,12 +324,17 @@ async function runDueScheduledShortcuts() {
     const at = Date.parse(shortcut.trigger.at);
     if (!Number.isFinite(at) || at > now) continue;
     if (shortcut.lastRunAt && shortcut.lastRunAt >= at) continue;
-    await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
-    const next = nextReminderAt(shortcut.trigger.at, shortcut.trigger.repeat);
-    if (next) {
-      usePocket.getState().updateShortcut(shortcut.id, {
-        trigger: { ...shortcut.trigger, at: next },
-      });
+    if (!beginShortcutRun(shortcut.id)) continue;
+    try {
+      await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
+      const next = nextReminderAt(shortcut.trigger.at, shortcut.trigger.repeat);
+      if (next) {
+        usePocket.getState().updateShortcut(shortcut.id, {
+          trigger: { ...shortcut.trigger, at: next },
+        });
+      }
+    } finally {
+      endShortcutRun(shortcut.id);
     }
   }
 }

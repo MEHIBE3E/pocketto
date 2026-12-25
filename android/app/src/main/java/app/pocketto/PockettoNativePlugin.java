@@ -31,6 +31,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 
 /**
@@ -165,6 +166,11 @@ public class PockettoNativePlugin extends Plugin {
             return;
         }
         File source = new File(cachePath);
+        File inbox = new File(getContext().getCacheDir(), "share-inbox");
+        if (!isInsideDir(source, inbox)) {
+            call.reject("Attachment path is outside the share inbox", "COPY_FAILED");
+            return;
+        }
         if (!source.exists()) {
             call.reject("Shared file is gone", "COPY_FAILED");
             return;
@@ -181,6 +187,10 @@ public class PockettoNativePlugin extends Plugin {
             return;
         }
         File dest = new File(dir, id + "-" + ShareInbox.safeName(name));
+        if (!isInsideDir(dest, dir)) {
+            call.reject("Attachment path is outside the attachments folder", "COPY_FAILED");
+            return;
+        }
         try {
             copyFile(source, dest);
             //noinspection ResultOfMethodCallIgnored
@@ -198,6 +208,11 @@ public class PockettoNativePlugin extends Plugin {
     public void deleteAttachment(PluginCall call) {
         String uri = call.getString("uri", "");
         File file = fileFromUri(uri);
+        File dir = new File(getContext().getFilesDir(), "attachments");
+        if (file != null && !isInsideDir(file, dir)) {
+            call.reject("Attachment path is outside the attachments folder", "COPY_FAILED");
+            return;
+        }
         if (file != null && file.exists()) {
             //noinspection ResultOfMethodCallIgnored
             file.delete();
@@ -210,7 +225,12 @@ public class PockettoNativePlugin extends Plugin {
         String uri = call.getString("uri", "");
         String mime = call.getString("mime", "*/*");
         File file = fileFromUri(uri);
-        if (file == null || !file.exists()) {
+        File dir = new File(getContext().getFilesDir(), "attachments");
+        if (file == null || !isInsideDir(file, dir)) {
+            call.reject("Attachment path is outside the attachments folder", "COPY_FAILED");
+            return;
+        }
+        if (!file.exists()) {
             call.reject("Attachment is missing", "COPY_FAILED");
             return;
         }
@@ -404,6 +424,17 @@ public class PockettoNativePlugin extends Plugin {
         }
     }
 
+    private static boolean isInsideDir(File file, File allowedDir) {
+        if (file == null || allowedDir == null) return false;
+        try {
+            String filePath = file.getCanonicalPath();
+            String dirPath = allowedDir.getCanonicalPath() + File.separator;
+            return filePath.startsWith(dirPath);
+        } catch (IOException ex) {
+            return false;
+        }
+    }
+
     private static File fileFromUri(String uri) {
         if (uri == null || uri.trim().isEmpty()) return null;
         if (uri.startsWith("file:")) {
@@ -449,6 +480,7 @@ public class PockettoNativePlugin extends Plugin {
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             androidx.core.content.pm.ShortcutInfoCompat info = new androidx.core.content.pm.ShortcutInfoCompat.Builder(getContext(), "shortcut-" + id)
                     .setShortLabel(label)
+                    .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(getContext(), R.mipmap.ic_launcher))
                     .setIntent(intent)
                     .build();
             boolean requested = androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(getContext(), info, null);
