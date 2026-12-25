@@ -21,6 +21,17 @@ export type AiProviderId = "xai" | "openai" | "gemini" | "anthropic" | "custom";
 
 export type AttachmentKind = "image" | "pdf" | "text" | "file";
 
+export type PocketAttachment = {
+  id: string;
+  kind: AttachmentKind;
+  name: string;
+  mime: string;
+  size: number;
+  uri?: string;
+  dataUrl?: string;
+  textExtract?: string;
+};
+
 export type ChatAttachment = {
   id: string;
   kind: AttachmentKind;
@@ -29,6 +40,7 @@ export type ChatAttachment = {
   dataUrl?: string;
   textExtract?: string;
   size: number;
+  uri?: string;
 };
 
 export type VoicePrefs = {
@@ -63,6 +75,7 @@ export type Note = {
   title: string;
   body: string;
   updatedAt: number;
+  attachments?: PocketAttachment[];
 };
 
 export type CalEvent = {

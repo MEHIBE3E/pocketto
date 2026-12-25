@@ -8,6 +8,7 @@ import {
 import { dict, fill, LOCALE_META } from "@/lib/i18n";
 import { isAndroidNative } from "@/lib/pocketto-native";
 import { nextReminderAt, notifyKey } from "@/lib/reminders";
+import { consumeNativeShares } from "@/lib/share-intake";
 import { hydrateNativeReminders, usePocket } from "@/lib/store";
 import { sampleName } from "@/lib/sample-apps";
 import { runTurn } from "@/lib/run-turn";
@@ -140,8 +141,24 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
   const openVoice = target === "voice" || viewParam === "voice";
   const openChat = target === "chat" || viewParam === "chat" || isScheme;
   const openReminders = target === "reminders" || viewParam === "reminders";
+  const openShare = target === "share" || viewParam === "share";
 
-  if (!openNew && !openVoice && !openChat && !openReminders && !text) return false;
+  if (!openNew && !openVoice && !openChat && !openReminders && !openShare && !text) return false;
+
+  if (openShare) {
+    const intake = await consumeNativeShares();
+    if (intake.attachments.length) store.setPendingShares(intake.attachments);
+    if (intake.rejected.length) {
+      store.setNotice(
+        intake.rejected.some((item) => item.error === "TOO_LARGE")
+          ? dict(store.locale).pocket.shareTooLarge
+          : dict(store.locale).pocket.shareFailed,
+      );
+    }
+    store.setView("pocket");
+    store.setPocketTab("notes");
+    return true;
+  }
 
   if (openVoice) {
     store.setView("voice");
@@ -192,6 +209,10 @@ export async function consumeLaunch() {
   await attachUrlListener();
   await attachResumeReconcile();
   await hydrateNativeReminders();
+  const leftoverShares = await consumeNativeShares();
+  if (leftoverShares.attachments.length) {
+    usePocket.getState().setPendingShares(leftoverShares.attachments);
+  }
 
   let handled = false;
   try {

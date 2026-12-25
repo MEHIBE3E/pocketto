@@ -1,6 +1,7 @@
 import { isLocale, type Locale } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { DEFAULT_MODELS, defaultProviders, migrateGeminiModel, PROVIDER_IDS } from "@/lib/providers";
+import { parseNoteAttachments, persistableNotes } from "@/lib/note-attachments";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
   AccentId,
@@ -175,7 +176,12 @@ export function parseBackup(raw: string): PocketBackupData {
       ...item,
       repeat: cleanRepeat((item as Reminder).repeat),
     })),
-    notes: asArray<Note>(data.notes),
+    notes: persistableNotes(
+      asArray<Note>(data.notes).map((note) => ({
+        ...note,
+        attachments: parseNoteAttachments((note as Note).attachments),
+      })),
+    ),
     events: asArray<CalEvent>(data.events),
     apps: asArray<MiniApp>(data.apps),
     appData: asRecord(data.appData) as Record<string, Record<string, unknown>>,

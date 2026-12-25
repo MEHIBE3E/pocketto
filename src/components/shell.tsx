@@ -8,6 +8,7 @@ import { Onboarding } from "@/components/onboarding";
 import { PocketView } from "@/components/pocket-view";
 import { RemindersView } from "@/components/reminders-view";
 import { SettingsView } from "@/components/settings-view";
+import { ShareIntake } from "@/components/share-intake";
 import { VoiceView } from "@/components/voice-view";
 import { cn } from "@/lib/cn";
 import { LOCALE_META } from "@/lib/i18n";
@@ -195,6 +196,7 @@ function Phone({
             );
           })}
         </nav>
+        <ShareIntake />
         {!onboardingDone ? <Onboarding /> : null}
       </div>
     </DeviceFrame>

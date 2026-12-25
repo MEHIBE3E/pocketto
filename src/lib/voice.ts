@@ -1,4 +1,6 @@
+import { isAndroidNative, PockettoNative } from "@/lib/pocketto-native";
 import type { VoicePrefs } from "@/lib/types";
+import { mapVoiceError } from "@/lib/voice-errors";
 
 export const DEFAULT_VOICE_PREFS: VoicePrefs = {
   handsFree: false,
@@ -29,7 +31,27 @@ function SpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
 }
 
 export function speechSupported(): boolean {
+  if (isAndroidNative()) return true;
   return Boolean(SpeechRecognitionCtor());
+}
+
+export async function nativeSpeechAvailable(): Promise<boolean> {
+  if (!isAndroidNative()) return speechSupported();
+  try {
+    const result = await PockettoNative.speechAvailable();
+    return Boolean(result.available);
+  } catch {
+    return false;
+  }
+}
+
+export async function openAppSettings(): Promise<void> {
+  if (!isAndroidNative()) return;
+  try {
+    await PockettoNative.openAppSettings();
+  } catch {
+    /* settings screen is optional */
+  }
 }
 
 export function ttsSupported(): boolean {
@@ -69,7 +91,37 @@ export type ListenHandle = {
   stop: () => void;
 };
 
+function listenOnceNative(locale: string, onText: (text: string) => void, onError?: (error: string) => void): ListenHandle {
+  let stopped = false;
+  const lang = locale === "cs" ? "cs-CZ" : "en-US";
+  void (async () => {
+    try {
+      const result = await PockettoNative.startSpeech({ locale: lang });
+      if (stopped) return;
+      const text = result.text?.trim() ?? "";
+      if (text) onText(text);
+      else onError?.("NO_MATCH");
+    } catch (error) {
+      if (stopped) return;
+      const code =
+        error && typeof error === "object" && "code" in error
+          ? String((error as { code?: unknown }).code ?? "")
+          : error instanceof Error
+            ? error.message
+            : "UNKNOWN";
+      onError?.(mapVoiceError(code));
+    }
+  })();
+  return {
+    stop: () => {
+      stopped = true;
+      void PockettoNative.stopSpeech();
+    },
+  };
+}
+
 export function listenOnce(locale: string, onText: (text: string) => void, onError?: (error: string) => void): ListenHandle {
+  if (isAndroidNative()) return listenOnceNative(locale, onText, onError);
   const Ctor = SpeechRecognitionCtor();
   if (!Ctor) {
     onError?.("unsupported");
@@ -86,7 +138,7 @@ export function listenOnce(locale: string, onText: (text: string) => void, onErr
       .trim();
     if (transcript) onText(transcript);
   };
-  recognition.onerror = (event) => onError?.(event.error || "error");
+  recognition.onerror = (event) => onError?.(mapVoiceError(event.error || "error"));
   recognition.onend = () => {};
   try {
     recognition.start();
@@ -109,6 +161,35 @@ export function listenContinuous(
   onText: (text: string, isFinal: boolean) => void,
   onError?: (error: string) => void,
 ): ListenHandle {
+  if (isAndroidNative()) {
+    let stopped = false;
+    let handle: ListenHandle | null = null;
+    const start = () => {
+      if (stopped) return;
+      handle = listenOnceNative(
+        locale,
+        (text) => {
+          onText(text, true);
+          if (!stopped) start();
+        },
+        (error) => {
+          if (stopped) return;
+          if (error === "NO_MATCH" || error === "CANCELLED") {
+            start();
+            return;
+          }
+          onError?.(error);
+        },
+      );
+    };
+    start();
+    return {
+      stop: () => {
+        stopped = true;
+        handle?.stop();
+      },
+    };
+  }
   const Ctor = SpeechRecognitionCtor();
   if (!Ctor) {
     onError?.("unsupported");
@@ -128,7 +209,7 @@ export function listenContinuous(
     onText(transcript, isFinal);
   };
   recognition.onerror = (event) => {
-    if (!stopped) onError?.(event.error || "error");
+    if (!stopped) onError?.(mapVoiceError(event.error || "error"));
   };
   recognition.onend = () => {
     if (stopped) return;

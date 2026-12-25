@@ -1,15 +1,18 @@
 import { useContext, useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, FileText, Trash2 } from "lucide-react";
 import * as Switch from "@radix-ui/react-switch";
 import { OsContext } from "@/components/frame";
 import { SiriPanel } from "@/components/siri-panel";
 import { Button, Field, TextArea, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { fold } from "@/lib/commands";
+import { formatAttachmentSize } from "@/lib/note-attachments";
+import { nativeFileSrc } from "@/lib/pocketto-native";
 import { shareText } from "@/lib/share";
+import { openNativeAttachment } from "@/lib/share-intake";
 import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
-import type { Caps, PocketTab, ReminderRepeat } from "@/lib/types";
+import type { Caps, PocketAttachment, PocketTab, ReminderRepeat } from "@/lib/types";
 
 export function PocketView() {
   const os = useContext(OsContext);
@@ -182,11 +185,18 @@ function Notes({ query }: { query: string }) {
   const notes = usePocket((state) => state.notes);
   const addNote = usePocket((state) => state.addNote);
   const deleteNote = usePocket((state) => state.deleteNote);
+  const removeNoteAttachment = usePocket((state) => state.removeNoteAttachment);
   const setNotice = usePocket((state) => state.setNotice);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const { m } = useI18n();
-  const filtered = useMemo(() => notes.filter((note) => matches(query, note.title, note.body)), [notes, query]);
+  const filtered = useMemo(
+    () =>
+      notes.filter((note) =>
+        matches(query, note.title, note.body, ...(note.attachments ?? []).map((item) => item.name)),
+      ),
+    [notes, query],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -217,6 +227,19 @@ function Notes({ query }: { query: string }) {
           <li key={note.id} className="rounded-lg border border-line p-3">
             <p className="font-medium">{note.title}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{note.body}</p>
+            {note.attachments?.length ? (
+              <ul className="mt-3 flex flex-col gap-2">
+                {note.attachments.map((attachment) => (
+                  <NoteAttachment
+                    key={attachment.id}
+                    attachment={attachment}
+                    openLabel={m.pocket.openAttachment}
+                    deleteLabel={m.pocket.deleteAttachment}
+                    onDelete={() => removeNoteAttachment(note.id, attachment.id)}
+                  />
+                ))}
+              </ul>
+            ) : null}
             <div className="mt-2 flex gap-2">
               <Button
                 variant="ghost"
@@ -236,6 +259,53 @@ function Notes({ query }: { query: string }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+function NoteAttachment({
+  attachment,
+  openLabel,
+  deleteLabel,
+  onDelete,
+}: {
+  attachment: PocketAttachment;
+  openLabel: string;
+  deleteLabel: string;
+  onDelete: () => void;
+}) {
+  const preview = attachment.kind === "image" ? attachment.dataUrl || nativeFileSrc(attachment.uri) : "";
+  if (attachment.kind === "image" && preview) {
+    return (
+      <li className="overflow-hidden rounded-[14px] border border-line">
+        <img src={preview} alt={attachment.name} className="max-h-48 w-full object-cover" />
+        <div className="flex items-center gap-2 px-3 py-2">
+          <span className="min-w-0 flex-1 truncate text-sm text-ink">{attachment.name}</span>
+          <span className="text-xs text-faint">{formatAttachmentSize(attachment.size)}</span>
+          <button type="button" className="grid size-11 place-items-center text-muted" aria-label={deleteLabel} onClick={onDelete}>
+            <Trash2 className="size-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li className="flex items-center gap-3 rounded-[14px] border border-line bg-surface p-2.5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-raised text-muted">
+        <FileText className="size-5" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm text-ink">{attachment.name}</span>
+        <span className="block text-xs text-faint">
+          {attachment.mime} · {formatAttachmentSize(attachment.size)}
+        </span>
+      </span>
+      <Button variant="ghost" onClick={() => void openNativeAttachment(attachment)}>
+        {openLabel}
+      </Button>
+      <Button variant="ghost" onClick={onDelete}>
+        {deleteLabel}
+      </Button>
+    </li>
   );
 }
 

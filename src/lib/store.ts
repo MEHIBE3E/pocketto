@@ -14,7 +14,9 @@ import {
   syncNativeReminders,
 } from "@/lib/notifications";
 import { reminderNotifyId } from "@/lib/native-reminders";
+import { parseNoteAttachments, persistableNotes } from "@/lib/note-attachments";
 import { isAndroidNative } from "@/lib/pocketto-native";
+import { deleteNativeAttachment } from "@/lib/share-intake";
 import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
 import { nextReminderAt } from "@/lib/reminders";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
@@ -30,6 +32,7 @@ import type {
   MiniApp,
   Note,
   OsChoice,
+  PocketAttachment,
   PocketTab,
   ProviderConfig,
   ProvidersState,
@@ -96,9 +99,14 @@ type PocketState = Persisted & {
   deleteReminder: (id: string) => void;
   rescheduleReminder: (id: string, at: string, when: string) => void;
   updateReminder: (id: string, patch: Partial<Pick<Reminder, "title" | "when" | "at" | "repeat" | "done">>) => void;
-  addNote: (title: string, body: string) => void;
+  addNote: (title: string, body: string, attachments?: PocketAttachment[]) => void;
   updateNote: (id: string, title: string, body: string) => void;
   deleteNote: (id: string) => void;
+  removeNoteAttachment: (noteId: string, attachmentId: string) => void;
+  pendingShares: PocketAttachment[];
+  composerAttachments: PocketAttachment[];
+  setPendingShares: (pendingShares: PocketAttachment[]) => void;
+  setComposerAttachments: (composerAttachments: PocketAttachment[]) => void;
   addEvent: (title: string, date: string, time: string) => void;
   deleteEvent: (id: string) => void;
   deleteApp: (id: string) => void;
@@ -276,6 +284,8 @@ export const usePocket = create<PocketState>()(
       ...fresh(),
       notice: null,
       returnTo: null,
+      pendingShares: [],
+      composerAttachments: [],
       createChat: (botId) => {
         const id = crypto.randomUUID();
         const resolved = botId === undefined ? get().defaultBotId : botId;
@@ -469,7 +479,7 @@ export const usePocket = create<PocketState>()(
         }));
         syncReminderNotification(reminderFromState(id));
       },
-      addNote: (title, body) =>
+      addNote: (title, body, attachments) =>
         set((state) => ({
           notes: [
             {
@@ -477,6 +487,7 @@ export const usePocket = create<PocketState>()(
               title: title.trim().slice(0, 120) || dict(get().locale).defaults.note,
               body: body.trim().slice(0, 8000),
               updatedAt: Date.now(),
+              attachments: attachments?.length ? attachments : undefined,
             },
             ...state.notes,
           ].slice(0, 80),
@@ -489,7 +500,27 @@ export const usePocket = create<PocketState>()(
               : note,
           ),
         })),
-      deleteNote: (id) => set((state) => ({ notes: state.notes.filter((note) => note.id !== id) })),
+      deleteNote: (id) => {
+        const existing = get().notes.find((note) => note.id === id);
+        for (const attachment of existing?.attachments ?? []) {
+          void deleteNativeAttachment(attachment.uri);
+        }
+        set((state) => ({ notes: state.notes.filter((note) => note.id !== id) }));
+      },
+      removeNoteAttachment: (noteId, attachmentId) => {
+        const note = get().notes.find((item) => item.id === noteId);
+        const attachment = note?.attachments?.find((item) => item.id === attachmentId);
+        if (attachment) void deleteNativeAttachment(attachment.uri);
+        set((state) => ({
+          notes: state.notes.map((item) =>
+            item.id === noteId
+              ? { ...item, attachments: (item.attachments ?? []).filter((row) => row.id !== attachmentId), updatedAt: Date.now() }
+              : item,
+          ),
+        }));
+      },
+      setPendingShares: (pendingShares) => set({ pendingShares }),
+      setComposerAttachments: (composerAttachments) => set({ composerAttachments }),
       addEvent: (title, date, time) =>
         set((state) => ({
           events: [
@@ -626,7 +657,7 @@ export const usePocket = create<PocketState>()(
           activeChatId: state.activeChatId,
           bots: state.bots,
           reminders: state.reminders,
-          notes: state.notes,
+          notes: persistableNotes(state.notes),
           events: state.events,
           apps: state.apps,
           appData: state.appData,
@@ -689,7 +720,7 @@ export const usePocket = create<PocketState>()(
         activeChatId: state.activeChatId,
         bots: state.bots,
         reminders: state.reminders,
-        notes: state.notes,
+        notes: persistableNotes(state.notes),
         events: state.events,
         apps: state.apps,
         appData: state.appData,
@@ -744,6 +775,12 @@ export const usePocket = create<PocketState>()(
             repeat: item.repeat ?? "none",
             notifyId: item.notifyId && item.notifyId > 0 ? item.notifyId : reminderNotifyId(item),
           })),
+          notes: persistableNotes(
+            (saved.notes ?? current.notes).map((note) => ({
+              ...note,
+              attachments: parseNoteAttachments(note.attachments),
+            })),
+          ),
           chats: (saved.chats ?? current.chats).map((chat) => ({
             ...chat,
             pinned: Boolean(chat.pinned),

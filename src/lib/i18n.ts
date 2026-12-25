@@ -106,6 +106,11 @@ export type Dict = {
     unsupported: string;
     sayWake: string;
     transcript: string;
+    noMicPermission: string;
+    openSettings: string;
+    noSpeechService: string;
+    goToChat: string;
+    dismiss: string;
   };
   reminders: {
     title: string;
@@ -200,6 +205,13 @@ export type Dict = {
     noteBodyPlaceholder: string;
     save: string;
     noNote: string;
+    openAttachment: string;
+    deleteAttachment: string;
+    shareTooLarge: string;
+    shareIncoming: string;
+    shareSaveNote: string;
+    shareToChat: string;
+    shareDiscard: string;
     event: string;
     eventPlaceholder: string;
     day: string;
@@ -486,6 +498,11 @@ const en: Dict = {
     unsupported: "This browser can't listen.",
     sayWake: "Hey Pocketto",
     transcript: "Transcript",
+    noMicPermission: "Pocketto doesn’t have microphone permission. Enable it in device settings.",
+    openSettings: "Open settings",
+    noSpeechService: "Speech recognition isn’t available on this device. You can keep typing in chat.",
+    goToChat: "Go to chat",
+    dismiss: "Dismiss",
   },
   reminders: {
     title: "Reminders",
@@ -596,6 +613,13 @@ const en: Dict = {
     noteBodyPlaceholder: "bread and butter",
     save: "Save",
     noNote: "No notes.",
+    openAttachment: "Open",
+    deleteAttachment: "Delete",
+    shareTooLarge: "That shared file is larger than 10 MB.",
+    shareIncoming: "Shared file",
+    shareSaveNote: "Save to note",
+    shareToChat: "Add to chat",
+    shareDiscard: "Discard",
     event: "Event",
     eventPlaceholder: "Train to Brno",
     day: "Day",
@@ -952,6 +976,11 @@ const cs: Dict = {
     unsupported: "Tento prohlížeč neumí poslouchat.",
     sayWake: "Ahoj Pocketto",
     transcript: "Přepis",
+    noMicPermission: "Pocketto nemá oprávnění k mikrofonu. Povol ho v nastavení zařízení.",
+    openSettings: "Otevřít nastavení",
+    noSpeechService: "Na tomto zařízení chybí služba rozpoznávání řeči. Můžeš dál psát v chatu.",
+    goToChat: "Přejít do chatu",
+    dismiss: "Zavřít",
   },
   reminders: {
     title: "Připomínky",
@@ -1062,6 +1091,13 @@ const cs: Dict = {
     noteBodyPlaceholder: "chleba a máslo",
     save: "Uložit",
     noNote: "Žádná poznámka.",
+    openAttachment: "Otevřít",
+    deleteAttachment: "Smazat",
+    shareTooLarge: "Sdílený soubor je větší než 10 MB.",
+    shareIncoming: "Sdílený soubor",
+    shareSaveNote: "Uložit do poznámky",
+    shareToChat: "Vložit do chatu",
+    shareDiscard: "Zahodit",
     event: "Událost",
     eventPlaceholder: "Vlak do Brna",
     day: "Den",

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Square } from "lucide-react";
+import { AlertCircle, Mic, MicOff, Square } from "lucide-react";
 import { Mascot } from "@/components/mascot";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { runTurn } from "@/lib/run-turn";
 import { usePocket, useRun } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
+import { voiceErrorKind } from "@/lib/voice-errors";
 import {
   listenOnce,
+  nativeSpeechAvailable,
+  openAppSettings,
   speak,
   speechSupported,
   startWakeListen,
@@ -29,6 +32,7 @@ export function VoiceView() {
   const [transcript, setTranscript] = useState("");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [banner, setBanner] = useState<"mic" | "speech" | null>(null);
   const listenRef = useRef<ListenHandle | null>(null);
   const wakeRef = useRef<ListenHandle | null>(null);
   const loopRef = useRef(false);
@@ -81,8 +85,17 @@ export function VoiceView() {
       },
       (err) => {
         if (!loopRef.current) return;
-        if (err === "aborted" || err === "no-speech") {
+        if (err === "aborted" || err === "no-speech" || err === "CANCELLED" || err === "NO_MATCH") {
           queueMicrotask(() => void listenLoop());
+          return;
+        }
+        const kind = voiceErrorKind(err);
+        if (kind === "mic" || kind === "speech") {
+          setBanner(kind);
+          setError(null);
+          loopRef.current = false;
+          setActive(false);
+          setPhaseSafe("idle");
           return;
         }
         setError(err);
@@ -114,18 +127,23 @@ export function VoiceView() {
   };
 
   const start = () => {
-    if (!speechSupported()) {
-      setError(m.voice.unsupported);
-      return;
-    }
-    stopSpeaking();
-    wakeRef.current?.stop();
-    wakeRef.current = null;
-    loopRef.current = true;
-    setActive(true);
-    setError(null);
-    setAnswer("");
-    listenLoop();
+    void (async () => {
+      const available = await nativeSpeechAvailable();
+      if (!available || !speechSupported()) {
+        setBanner("speech");
+        setError(null);
+        return;
+      }
+      stopSpeaking();
+      wakeRef.current?.stop();
+      wakeRef.current = null;
+      loopRef.current = true;
+      setActive(true);
+      setError(null);
+      setBanner(null);
+      setAnswer("");
+      listenLoop();
+    })();
   };
 
   useEffect(() => {
@@ -208,9 +226,42 @@ export function VoiceView() {
           {error ? <p className="text-center text-sm text-danger">{error}</p> : null}
         </div>
 
+        {banner ? (
+          <div className="w-full max-w-md rounded-[14px] border border-danger/50 bg-danger/10 p-3 text-sm text-ink">
+            <div className="flex items-start gap-2">
+              {banner === "mic" ? (
+                <MicOff className="mt-0.5 size-4 shrink-0 text-danger" strokeWidth={1.75} />
+              ) : (
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" strokeWidth={1.75} />
+              )}
+              <p>{banner === "mic" ? m.voice.noMicPermission : m.voice.noSpeechService}</p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {banner === "mic" ? (
+                <Button variant="primary" onClick={() => void openAppSettings()}>
+                  {m.voice.openSettings}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setBanner(null);
+                    usePocket.getState().setView("chat");
+                  }}
+                >
+                  {m.voice.goToChat}
+                </Button>
+              )}
+              <Button variant="ghost" onClick={() => setBanner(null)}>
+                {m.voice.dismiss}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap items-center justify-center gap-3">
           {!active ? (
-            <Button variant="primary" className="min-w-36" onClick={start} disabled={!speechSupported()}>
+            <Button variant="primary" className="min-w-36" onClick={start}>
               <Mic className="size-4" strokeWidth={2} />
               {m.voice.start}
             </Button>
@@ -237,7 +288,7 @@ export function VoiceView() {
           ) : null}
         </div>
 
-        {!speechSupported() ? <p className="max-w-sm text-center text-xs text-faint">{m.voice.unsupported}</p> : null}
+        {!speechSupported() && !banner ? <p className="max-w-sm text-center text-xs text-faint">{m.voice.unsupported}</p> : null}
       </div>
     </section>
   );

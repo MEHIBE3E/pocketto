@@ -12,7 +12,7 @@
     "preview:restart": "node scripts/preview.mjs restart",
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/gemini-migration.test.ts src/lib/reminders.test.ts src/lib/native-reminders.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/gemini-migration.test.ts src/lib/reminders.test.ts src/lib/native-reminders.test.ts src/lib/voice-errors.test.ts src/lib/note-attachments.test.ts",
     "build:capacitor": "vite build --config vite.capacitor.config.ts",
     "android:sync": "npm run build:capacitor && npx cap sync android",
     "android:aab": "bash scripts/build-android-aab.sh",
