@@ -106,6 +106,11 @@ export type Dict = {
     unsupported: string;
     sayWake: string;
     transcript: string;
+    noMicPermission: string;
+    openSettings: string;
+    noSpeechService: string;
+    goToChat: string;
+    dismiss: string;
   };
   reminders: {
     title: string;
@@ -200,6 +205,13 @@ export type Dict = {
     noteBodyPlaceholder: string;
     save: string;
     noNote: string;
+    openAttachment: string;
+    deleteAttachment: string;
+    shareTooLarge: string;
+    shareIncoming: string;
+    shareSaveNote: string;
+    shareToChat: string;
+    shareDiscard: string;
     event: string;
     eventPlaceholder: string;
     day: string;
@@ -215,6 +227,40 @@ export type Dict = {
     capApps: string;
     capAppsHint: string;
     reset: string;
+  };
+  brief: {
+    title: string;
+    overdue: string;
+    todayReminders: string;
+    todayEvents: string;
+    recentNotes: string;
+    emptyTitle: string;
+    emptyBody: string;
+    addReminder: string;
+    addNote: string;
+    aiButton: string;
+    aiHint: string;
+    aiLoading: string;
+    aiError: string;
+    retry: string;
+    cancel: string;
+    hide: string;
+    refresh: string;
+  };
+  search: {
+    placeholder: string;
+    filterAll: string;
+    filterReminders: string;
+    filterNotes: string;
+    filterCalendar: string;
+    askAi: string;
+    emptyTitle: string;
+    emptyHint: string;
+    resetFilter: string;
+    badgeReminder: string;
+    badgeNote: string;
+    badgeAttachment: string;
+    badgeCalendar: string;
   };
   siri: {
     iosLead: string;
@@ -242,6 +288,76 @@ export type Dict = {
     calendarEmpty: string;
     calendarIos: string;
     calendarFile: string;
+  };
+  shortcuts: {
+    section: string;
+    title: string;
+    sentenceLabel: string;
+    sentencePlaceholder: string;
+    dictate: string;
+    propose: string;
+    proposeHint: string;
+    manualEntry: string;
+    useTemplate: string;
+    templateMorningStart: string;
+    templateMorningStartBody: string;
+    templateShareNote: string;
+    templateShareNoteBody: string;
+    templateTomorrow: string;
+    templateTomorrowBody: string;
+    templateEvening: string;
+    templateEveningBody: string;
+    templateFind: string;
+    templateFindBody: string;
+    triggerManual: string;
+    triggerSchedule: string;
+    triggerShare: string;
+    triggerMorning: string;
+    run: string;
+    pin: string;
+    edit: string;
+    delete: string;
+    enabled: string;
+    disabled: string;
+    history: string;
+    historyEmpty: string;
+    statusOk: string;
+    statusError: string;
+    statusRunning: string;
+    statusPending: string;
+    emptyTitle: string;
+    emptyBody: string;
+    generating: string;
+    cancel: string;
+    aiErrorTitle: string;
+    aiErrorBody: string;
+    retry: string;
+    buildManually: string;
+    previewTitle: string;
+    name: string;
+    trigger: string;
+    steps: string;
+    stepCount: string;
+    addStep: string;
+    stepLimit: string;
+    editStep: string;
+    deleteStep: string;
+    try: string;
+    save: string;
+    saveHint: string;
+    rejectedTitle: string;
+    rejectedBody: string;
+    tryDifferently: string;
+    pickTemplate: string;
+    linkTitle: string;
+    linkBody: string;
+    linkOpen: string;
+    linkCancel: string;
+    linkHttpsOnly: string;
+    close: string;
+    scheduleTime: string;
+    pinUnsupported: string;
+    deleteConfirm: string;
   };
   settings: {
     title: string;
@@ -307,6 +423,7 @@ export type Dict = {
     };
     providersTitle: string;
     providersHint: string;
+    geminiTierHint: string;
     providerXai: string;
     providerOpenAI: string;
     providerGemini: string;
@@ -485,6 +602,11 @@ const en: Dict = {
     unsupported: "This browser can't listen.",
     sayWake: "Hey Pocketto",
     transcript: "Transcript",
+    noMicPermission: "Pocketto doesn’t have microphone permission. Enable it in device settings.",
+    openSettings: "Open settings",
+    noSpeechService: "Speech recognition isn’t available on this device. You can keep typing in chat.",
+    goToChat: "Go to chat",
+    dismiss: "Dismiss",
   },
   reminders: {
     title: "Reminders",
@@ -595,6 +717,13 @@ const en: Dict = {
     noteBodyPlaceholder: "bread and butter",
     save: "Save",
     noNote: "No notes.",
+    openAttachment: "Open",
+    deleteAttachment: "Delete",
+    shareTooLarge: "That shared file is larger than 10 MB.",
+    shareIncoming: "Shared file",
+    shareSaveNote: "Save to note",
+    shareToChat: "Add to chat",
+    shareDiscard: "Discard",
     event: "Event",
     eventPlaceholder: "Train to Brno",
     day: "Day",
@@ -610,6 +739,40 @@ const en: Dict = {
     capApps: "Mini-apps",
     capAppsHint: "The agent may assemble a small HTML app.",
     reset: "Delete local data",
+  },
+  brief: {
+    title: "Morning brief",
+    overdue: "Overdue",
+    todayReminders: "Today’s reminders",
+    todayEvents: "Today’s events",
+    recentNotes: "Recent notes",
+    emptyTitle: "You’re all clear today",
+    emptyBody: "No reminders or events scheduled for today.",
+    addReminder: "+ Reminder",
+    addNote: "+ Note",
+    aiButton: "Summarize with AI",
+    aiHint: "Sends today’s overview to your AI only when tapped.",
+    aiLoading: "Preparing summary…",
+    aiError: "Couldn’t load AI summary. Check the connection or API key.",
+    retry: "Try again",
+    cancel: "Cancel",
+    hide: "Hide",
+    refresh: "Refresh",
+  },
+  search: {
+    placeholder: "Search Pocket (accent-insensitive)…",
+    filterAll: "All",
+    filterReminders: "Reminders",
+    filterNotes: "Notes",
+    filterCalendar: "Calendar",
+    askAi: "Ask AI about results",
+    emptyTitle: "Nothing found for",
+    emptyHint: "Try a shorter query or switch filter to All.",
+    resetFilter: "Show all",
+    badgeReminder: "Reminder",
+    badgeNote: "Note",
+    badgeAttachment: "Note · Attachment",
+    badgeCalendar: "Calendar",
   },
   siri: {
     iosLead: "Pocketto does not register with Siri directly. Shortcuts opens the sentence here, and Pocketto handles it for free, with no account.",
@@ -663,6 +826,76 @@ const en: Dict = {
     calendarIos: "Open the file and tap Add All. Siri then knows the times from Calendar.",
     calendarFile: "pocketto.ics has been downloaded.",
   },
+  shortcuts: {
+    section: "Shortcuts & Auto",
+    title: "Shortcuts",
+    sentenceLabel: "Create a shortcut in one sentence",
+    sentencePlaceholder: "e.g. every morning, show what I have today",
+    dictate: "Dictate shortcut",
+    propose: "Suggest shortcut",
+    proposeHint: "You’ll see a preview first. It saves only after you confirm.",
+    manualEntry: "Build from a template / manually",
+    useTemplate: "Use",
+    templateMorningStart: "Morning start",
+    templateMorningStartBody: "Overdue items, today’s reminders, and today’s events.",
+    templateShareNote: "Note from share",
+    templateShareNoteBody: "Saves shared text as a new note.",
+    templateTomorrow: "Reminder for tomorrow",
+    templateTomorrowBody: "Creates a reminder for tomorrow at 9:00.",
+    templateEvening: "Evening wrap-up",
+    templateEveningBody: "At 20:00, shows unfinished reminders and today’s notes.",
+    templateFind: "Find in Pocket",
+    templateFindBody: "Searches Pocket, ignoring accents.",
+    triggerManual: "Manual",
+    triggerSchedule: "Schedule",
+    triggerShare: "Share",
+    triggerMorning: "Morning",
+    run: "Run",
+    pin: "Pin to home screen",
+    edit: "Edit",
+    delete: "Delete",
+    enabled: "On",
+    disabled: "Off",
+    history: "Run history",
+    historyEmpty: "No shortcut runs yet.",
+    statusOk: "OK",
+    statusError: "Error",
+    statusRunning: "Running",
+    statusPending: "Waiting",
+    emptyTitle: "You don’t have any shortcuts yet",
+    emptyBody: "Build one from a template or manually. It saves only after the preview.",
+    generating: "Suggesting steps…",
+    cancel: "Cancel",
+    aiErrorTitle: "Couldn’t create the shortcut suggestion",
+    aiErrorBody: "Check the connection or API key. Templates and manual building still work.",
+    retry: "Try again",
+    buildManually: "Build manually",
+    previewTitle: "Shortcut preview",
+    name: "Shortcut name",
+    trigger: "Trigger",
+    steps: "Steps",
+    stepCount: "{n} / 8 steps",
+    addStep: "Add step",
+    stepLimit: "A shortcut can have at most 8 steps.",
+    editStep: "Edit step",
+    deleteStep: "Delete step",
+    try: "Try it",
+    save: "Save shortcut",
+    saveHint: "It saves only when you tap Save shortcut.",
+    rejectedTitle: "Pocketto won’t run this action",
+    rejectedBody: "Pocketto only runs safe actions inside Pocket — reminders, notes, calendar, and search. It can’t send SMS, switch Wi-Fi, or open another app.",
+    tryDifferently: "Try differently",
+    pickTemplate: "Choose a template",
+    linkTitle: "Open link?",
+    linkBody: "Pocketto opens the link only after you confirm.",
+    linkOpen: "Open link",
+    linkCancel: "Cancel",
+    linkHttpsOnly: "Pocketto only opens https links.",
+    close: "Close",
+    scheduleTime: "Time",
+    pinUnsupported: "This launcher can’t pin a home-screen shortcut.",
+    deleteConfirm: "Delete this shortcut?",
+  },
   settings: {
     title: "Settings",
     back: "Back",
@@ -687,7 +920,7 @@ const en: Dict = {
     clearConfirm: "Delete reminders, notes, chats, and apps on this device?",
     cleared: "Local data cleared.",
     notifications: "Notifications",
-    notificationsHint: "Timed reminders can ping while Pocketto is open in this browser.",
+    notificationsHint: "Timed reminders can ping while Pocketto is open. On Android they also use system alarms after the app is closed, with an inexact fallback if exact alarms are denied.",
     notificationsOn: "On",
     notificationsOff: "Off",
     notificationsEnable: "Allow notifications",
@@ -727,6 +960,8 @@ const en: Dict = {
     },
     providersTitle: "AI providers",
     providersHint: "Keys stay on this device. Pick a provider per chat or bot, or set a default here.",
+    geminiTierHint:
+      "Gemini Free tier may use prompts to improve Google products, and some Gemini models are limited or unavailable in the EU/EEA. A paid Gemini API key follows paid-tier data terms. Pocketto sends pocket content to Gemini only after you start a chat that uses this key.",
     providerXai: "xAI",
     providerOpenAI: "OpenAI",
     providerGemini: "Gemini",
@@ -949,6 +1184,11 @@ const cs: Dict = {
     unsupported: "Tento prohlížeč neumí poslouchat.",
     sayWake: "Ahoj Pocketto",
     transcript: "Přepis",
+    noMicPermission: "Pocketto nemá oprávnění k mikrofonu. Povol ho v nastavení zařízení.",
+    openSettings: "Otevřít nastavení",
+    noSpeechService: "Na tomto zařízení chybí služba rozpoznávání řeči. Můžeš dál psát v chatu.",
+    goToChat: "Přejít do chatu",
+    dismiss: "Zavřít",
   },
   reminders: {
     title: "Připomínky",
@@ -1059,6 +1299,13 @@ const cs: Dict = {
     noteBodyPlaceholder: "chleba a máslo",
     save: "Uložit",
     noNote: "Žádná poznámka.",
+    openAttachment: "Otevřít",
+    deleteAttachment: "Smazat",
+    shareTooLarge: "Sdílený soubor je větší než 10 MB.",
+    shareIncoming: "Sdílený soubor",
+    shareSaveNote: "Uložit do poznámky",
+    shareToChat: "Vložit do chatu",
+    shareDiscard: "Zahodit",
     event: "Událost",
     eventPlaceholder: "Vlak do Brna",
     day: "Den",
@@ -1074,6 +1321,40 @@ const cs: Dict = {
     capApps: "Miniaplikace",
     capAppsHint: "Agent smí složit malou HTML aplikaci.",
     reset: "Smazat místní data",
+  },
+  brief: {
+    title: "Ranní přehled",
+    overdue: "Po termínu",
+    todayReminders: "Dnešní připomínky",
+    todayEvents: "Dnešní události",
+    recentNotes: "Poslední poznámky",
+    emptyTitle: "Dnes máš volno",
+    emptyBody: "Žádné připomínky ani události na dnešek.",
+    addReminder: "+ Připomínka",
+    addNote: "+ Poznámka",
+    aiButton: "Shrnout pomocí AI",
+    aiHint: "Odešle dnešní přehled modelu až po klepnutí.",
+    aiLoading: "Připravuji shrnutí…",
+    aiError: "AI shrnutí se nepodařilo načíst. Zkontroluj připojení nebo API klíč.",
+    retry: "Zkusit znovu",
+    cancel: "Zrušit",
+    hide: "Skrýt",
+    refresh: "Obnovit",
+  },
+  search: {
+    placeholder: "Hledat v kapse (bez diakritiky)…",
+    filterAll: "Vše",
+    filterReminders: "Připomínky",
+    filterNotes: "Poznámky",
+    filterCalendar: "Kalendář",
+    askAi: "Zeptat se AI nad výsledky",
+    emptyTitle: "Nic nenalezeno pro",
+    emptyHint: "Zkus kratší výraz nebo přepni filtr na Vše.",
+    resetFilter: "Zobrazit vše",
+    badgeReminder: "Připomínka",
+    badgeNote: "Poznámka",
+    badgeAttachment: "Poznámka · Příloha",
+    badgeCalendar: "Kalendář",
   },
   siri: {
     iosLead: "Siri Pocketto přímo neregistruje. Ve Zkratkách otevře větu tady a Pocketto ji vyřídí zdarma, bez účtu.",
@@ -1127,6 +1408,76 @@ const cs: Dict = {
     calendarIos: "Otevři soubor a dej Přidat vše. Siri pak termíny zná z Kalendáře.",
     calendarFile: "Soubor pocketto.ics je stažený.",
   },
+  shortcuts: {
+    section: "Zkratky a Auto",
+    title: "Zkratky",
+    sentenceLabel: "Vytvořit zkratku jednou větou",
+    sentencePlaceholder: "Např. každé ráno ukaž, co mám dnes",
+    dictate: "Nadiktovat zkratku",
+    propose: "Navrhnout zkratku",
+    proposeHint: "Návrh se jen ukáže. Uloží se až po náhledu a tvém potvrzení.",
+    manualEntry: "Složit ze šablony / ručně",
+    useTemplate: "Použít",
+    templateMorningStart: "Ranní start",
+    templateMorningStartBody: "Po termínu, dnešní připomínky a dnešní události.",
+    templateShareNote: "Poznámka ze sdílení",
+    templateShareNoteBody: "Uloží sdílený text jako novou poznámku.",
+    templateTomorrow: "Připomínka na zítřek",
+    templateTomorrowBody: "Vytvoří připomínku na zítřek v 9:00.",
+    templateEvening: "Večerní shrnutí",
+    templateEveningBody: "Ve 20:00 ukáže nesplněné připomínky a dnešní poznámky.",
+    templateFind: "Najít v kapse",
+    templateFindBody: "Vyhledá výraz v kapse bez ohledu na diakritiku.",
+    triggerManual: "Ručně",
+    triggerSchedule: "Plán",
+    triggerShare: "Sdílení",
+    triggerMorning: "Ráno",
+    run: "Spustit",
+    pin: "Připnout na plochu",
+    edit: "Upravit",
+    delete: "Smazat",
+    enabled: "Zapnuto",
+    disabled: "Vypnuto",
+    history: "Historie běhů",
+    historyEmpty: "Zatím žádný běh zkratky.",
+    statusOk: "OK",
+    statusError: "Chyba",
+    statusRunning: "Probíhá",
+    statusPending: "Čeká",
+    emptyTitle: "Zatím nemáš žádné zkratky",
+    emptyBody: "Slož ji ze šablony, nebo ručně. Uloží se až po náhledu.",
+    generating: "Navrhuji kroky…",
+    cancel: "Zrušit",
+    aiErrorTitle: "Návrh zkratky se nepodařilo vytvořit",
+    aiErrorBody: "Zkontroluj připojení nebo API klíč. Šablony a ruční skládání fungují dál.",
+    retry: "Zkusit znovu",
+    buildManually: "Složit ručně",
+    previewTitle: "Náhled zkratky",
+    name: "Název zkratky",
+    trigger: "Spouštěč",
+    steps: "Kroky",
+    stepCount: "{n} / 8 kroků",
+    addStep: "Přidat krok",
+    stepLimit: "Zkratka může mít nejvýš 8 kroků.",
+    editStep: "Upravit krok",
+    deleteStep: "Smazat krok",
+    try: "Vyzkoušet",
+    save: "Uložit zkratku",
+    saveHint: "Uloží se jen po klepnutí na Uložit zkratku.",
+    rejectedTitle: "Tuhle akci Pocketto nespustí",
+    rejectedBody: "Pocketto spouští jen bezpečné akce uvnitř kapsy — připomínky, poznámky, kalendář a hledání. Poslat SMS, přepnout Wi-Fi ani otevřít cizí aplikaci neumí.",
+    tryDifferently: "Zkusit jinak",
+    pickTemplate: "Vybrat ze šablon",
+    linkTitle: "Otevřít odkaz?",
+    linkBody: "Pocketto otevře odkaz až po tvém potvrzení.",
+    linkOpen: "Otevřít odkaz",
+    linkCancel: "Zrušit",
+    linkHttpsOnly: "Pocketto otevírá jen odkazy https.",
+    close: "Zavřít",
+    scheduleTime: "Čas",
+    pinUnsupported: "Tento launcher neumí připnout zkratku na plochu.",
+    deleteConfirm: "Smazat tuto zkratku?",
+  },
   settings: {
     title: "Nastavení",
     back: "Zpět",
@@ -1151,7 +1502,7 @@ const cs: Dict = {
     clearConfirm: "Smazat připomínky, poznámky, rozhovory a aplikace na tomto zařízení?",
     cleared: "Místní data jsou smazaná.",
     notifications: "Oznámení",
-    notificationsHint: "Připomínky s časem můžou pípnout, dokud je Pocketto v tomto prohlížeči otevřená.",
+    notificationsHint: "Připomínky s časem můžou pípnout, dokud je Pocketto otevřená. Na Androidu jdou i přes systémové budíky po zavření aplikace; když přesné budíky zamítneš, použije se nepřesný fallback.",
     notificationsOn: "Zapnuto",
     notificationsOff: "Vypnuto",
     notificationsEnable: "Povolit oznámení",
@@ -1191,6 +1542,8 @@ const cs: Dict = {
     },
     providersTitle: "AI poskytovatelé",
     providersHint: "Klíče zůstávají na tomto zařízení. Poskytovatele zvolíš u chatu nebo bota, nebo výchozí tady.",
+    geminiTierHint:
+      "Bezplatná úroveň Gemini může používat výzvy ke zlepšování služeb Google a některé modely Gemini jsou v EU/EHP omezené nebo nedostupné. Placený Gemini API klíč se řídí podmínkami placené úrovně. Pocketto pošle obsah kapsy do Gemini jen poté, co sám spustíš chat s tímto klíčem.",
     providerXai: "xAI",
     providerOpenAI: "OpenAI",
     providerGemini: "Gemini",

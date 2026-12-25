@@ -3,4 +3,12 @@
     <color name="colorPrimary">#1B6B5A</color>
     <color name="colorPrimaryDark">#0F4338</color>
     <color name="colorAccent">#2A9D8F</color>
+
+    <color name="widget_bg">#FFFDF9</color>
+    <color name="widget_raised">#EFE8DC</color>
+    <color name="widget_ink">#1A1714</color>
+    <color name="widget_muted">#5C564C</color>
+    <color name="widget_accent">#FF5A36</color>
+    <color name="widget_accent_ink">#FFF8F5</color>
+    <color name="widget_danger">#C24B42</color>
 </resources>

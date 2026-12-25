@@ -6,10 +6,15 @@ import {
   type Intent,
 } from "@/lib/commands";
 import { dict, fill, LOCALE_META } from "@/lib/i18n";
+import { isAndroidNative } from "@/lib/pocketto-native";
 import { nextReminderAt, notifyKey } from "@/lib/reminders";
+import { consumeNativeShares } from "@/lib/share-intake";
+import { requestOpenUrlConfirm } from "@/lib/open-url-confirm";
+import { beginShortcutRun, endShortcutRun } from "@/lib/shortcut-run-lock";
+import { runShortcut } from "@/lib/shortcuts";
+import { hydrateNativeReminders, usePocket } from "@/lib/store";
 import { sampleName } from "@/lib/sample-apps";
 import { runTurn } from "@/lib/run-turn";
-import { usePocket } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
 
 const LAUNCH_KEYS = [
@@ -139,15 +144,60 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
   const openVoice = target === "voice" || viewParam === "voice";
   const openChat = target === "chat" || viewParam === "chat" || isScheme;
   const openReminders = target === "reminders" || viewParam === "reminders";
+  const openPocket = target === "pocket" || viewParam === "pocket";
+  const openShare = target === "share" || viewParam === "share";
+  const shortcutId =
+    target === "shortcut"
+      ? decodeURIComponent((url.pathname || "").replace(/^\/+/, "").split("/")[0] || url.searchParams.get("id") || "")
+      : (url.searchParams.get("shortcut") || "").trim();
 
-  if (!openNew && !openVoice && !openChat && !openReminders && !text) return false;
+  if (!openNew && !openVoice && !openChat && !openReminders && !openPocket && !openShare && !shortcutId && !text) return false;
+
+  if (shortcutId) {
+    const shortcut = store.shortcuts.find((item) => item.id === shortcutId && item.enabled);
+    store.setView("pocket");
+    store.setPocketTab("siri");
+    if (shortcut) await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
+    else store.setNotice(store.locale === "cs" ? "Zkratka není dostupná." : "That shortcut is not available.");
+    return true;
+  }
+
+  if (openShare) {
+    const intake = await consumeNativeShares();
+    if (intake.attachments.length) store.setPendingShares(intake.attachments);
+    if (intake.rejected.length) {
+      store.setNotice(
+        intake.rejected.some((item) => item.error === "TOO_LARGE")
+          ? dict(store.locale).pocket.shareTooLarge
+          : dict(store.locale).pocket.shareFailed,
+      );
+    }
+    store.setView("pocket");
+    store.setPocketTab("notes");
+    return true;
+  }
 
   if (openVoice) {
     store.setView("voice");
   } else if (openReminders) {
     store.setView("reminders");
+  } else if (openPocket) {
+    store.setView("pocket");
+    store.setPocketTab("reminders");
   } else if (openNew || openChat || text) {
     store.setView("chat");
+  }
+
+  if (text) {
+    const shareShortcuts = store.shortcuts.filter((item) => item.enabled && item.trigger.kind === "share_text");
+    if (shareShortcuts.length) {
+      for (const shortcut of shareShortcuts) {
+        await runShortcut(shortcut, { sharedText: text, confirmOpenUrl: requestOpenUrlConfirm });
+      }
+      store.setView("pocket");
+      store.setPocketTab("notes");
+      return true;
+    }
   }
 
   if (openNew || text) {
@@ -157,7 +207,7 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
     return true;
   }
 
-  return openVoice || openChat || openReminders;
+  return openVoice || openChat || openReminders || openPocket;
 }
 
 async function attachUrlListener() {
@@ -173,10 +223,28 @@ async function attachUrlListener() {
   }
 }
 
+async function attachResumeReconcile() {
+  if (!isAndroidNative()) return;
+  try {
+    const { App } = await import("@capacitor/app");
+    App.addListener("appStateChange", (state) => {
+      if (state.isActive) void hydrateNativeReminders();
+    });
+  } catch {
+    /* web preview */
+  }
+}
+
 export async function consumeLaunch() {
   if (started || typeof window === "undefined") return;
   started = true;
   await attachUrlListener();
+  await attachResumeReconcile();
+  await hydrateNativeReminders();
+  const leftoverShares = await consumeNativeShares();
+  if (leftoverShares.attachments.length) {
+    usePocket.getState().setPendingShares(leftoverShares.attachments);
+  }
 
   let handled = false;
   try {
@@ -212,11 +280,24 @@ export async function consumeLaunch() {
   } else if (!handled) {
     takeMorningBrief();
   }
+  await runMorningOpenShortcuts();
   if (!params.get("akce") && !params.get("action") && !params.get("view")) return;
   const url = new URL(window.location.href);
   for (const key of LAUNCH_KEYS) url.searchParams.delete(key);
   const next = `${url.pathname}${url.search}${url.hash}`;
   window.history.replaceState({}, "", next);
+}
+
+async function runMorningOpenShortcuts() {
+  const store = usePocket.getState();
+  const hour = new Date().getHours();
+  if (hour < 5 || hour >= 12) return;
+  const today = new Date().toLocaleDateString("en-CA");
+  for (const shortcut of store.shortcuts) {
+    if (!shortcut.enabled || shortcut.trigger.kind !== "morning_open") continue;
+    if (shortcut.lastRunAt && new Date(shortcut.lastRunAt).toLocaleDateString("en-CA") === today) continue;
+    await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
+  }
 }
 
 function takeMorningBrief() {
@@ -235,10 +316,38 @@ function takeMorningBrief() {
   store.setPocketTab("siri");
 }
 
+async function runDueScheduledShortcuts() {
+  const store = usePocket.getState();
+  const now = Date.now();
+  for (const shortcut of store.shortcuts) {
+    if (!shortcut.enabled || shortcut.trigger.kind !== "schedule") continue;
+    const at = Date.parse(shortcut.trigger.at);
+    if (!Number.isFinite(at) || at > now) continue;
+    if (shortcut.lastRunAt && shortcut.lastRunAt >= at) continue;
+    if (!beginShortcutRun(shortcut.id)) continue;
+    try {
+      await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
+      const next = nextReminderAt(shortcut.trigger.at, shortcut.trigger.repeat);
+      if (next) {
+        usePocket.getState().updateShortcut(shortcut.id, {
+          trigger: { ...shortcut.trigger, at: next },
+        });
+      }
+    } finally {
+      endShortcutRun(shortcut.id);
+    }
+  }
+}
+
 export function watchReminders() {
   if (watching || typeof window === "undefined") return () => {};
   watching = true;
   const tick = () => {
+    void runDueScheduledShortcuts();
+    if (isAndroidNative()) {
+      void hydrateNativeReminders();
+      return;
+    }
     const store = usePocket.getState();
     if (!store.auto.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const due = store.reminders.filter(

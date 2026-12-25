@@ -1,6 +1,8 @@
 import { isLocale, type Locale } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
-import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
+import { DEFAULT_MODELS, defaultProviders, migrateGeminiModel, PROVIDER_IDS } from "@/lib/providers";
+import { parseNoteAttachments, persistableNotes } from "@/lib/note-attachments";
+import { parseBackupShortcuts } from "@/lib/shortcuts";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
   AccentId,
@@ -18,6 +20,7 @@ import type {
   ProvidersState,
   Reminder,
   ReminderRepeat,
+  Shortcut,
   SiriEntry,
   ThemeMode,
   ViewId,
@@ -31,6 +34,7 @@ export type PocketBackupData = {
   activeChatId: string | null;
   bots: Bot[];
   reminders: Reminder[];
+  shortcuts: Shortcut[];
   notes: Note[];
   events: CalEvent[];
   apps: MiniApp[];
@@ -103,8 +107,9 @@ export function parseProviders(value: unknown, xaiApiKey = "", xaiModel = ""): P
   const next: ProvidersState = { ...base };
   for (const id of PROVIDER_IDS) {
     const row = asRecord(incoming[id]);
-    const model =
+    const rawModel =
       typeof row.model === "string" && row.model.trim() ? row.model.trim().slice(0, 80) : DEFAULT_MODELS[id];
+    const model = id === "gemini" ? migrateGeminiModel(rawModel) : rawModel;
     const config: ProviderConfig = {
       id,
       apiKey: typeof row.apiKey === "string" ? row.apiKey.slice(0, 400) : "",
@@ -174,7 +179,13 @@ export function parseBackup(raw: string): PocketBackupData {
       ...item,
       repeat: cleanRepeat((item as Reminder).repeat),
     })),
-    notes: asArray<Note>(data.notes),
+    shortcuts: parseBackupShortcuts(data.shortcuts),
+    notes: persistableNotes(
+      asArray<Note>(data.notes).map((note) => ({
+        ...note,
+        attachments: parseNoteAttachments((note as Note).attachments),
+      })),
+    ),
     events: asArray<CalEvent>(data.events),
     apps: asArray<MiniApp>(data.apps),
     appData: asRecord(data.appData) as Record<string, Record<string, unknown>>,

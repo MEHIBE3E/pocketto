@@ -129,15 +129,14 @@ export async function pickFromCamera(): Promise<File | null> {
 
 export async function pickFromGallery(): Promise<File | null> {
   try {
-    const { Camera, CameraResultType, CameraSource } = await import("@capacitor/camera");
-    const photo = await Camera.getPhoto({
-      quality: 85,
-      resultType: CameraResultType.Uri,
-      source: CameraSource.Photos,
-      correctOrientation: true,
+    const { Camera } = await import("@capacitor/camera");
+    const picked = await Camera.chooseFromGallery({
+      allowMultipleSelection: false,
     });
-    if (!photo.webPath) return null;
-    const response = await fetch(photo.webPath);
+    const photo = picked.results[0];
+    const webPath = photo?.webPath;
+    if (!webPath) return null;
+    const response = await fetch(webPath);
     const blob = await response.blob();
     const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
     return new File([blob], `gallery-${Date.now()}.${ext}`, { type: blob.type || "image/jpeg" });

@@ -13,6 +13,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PockettoNativePlugin.class);
         Intent rewritten = rewriteShareIntent(getIntent());
         if (rewritten != null) {
             setIntent(rewritten);
@@ -30,12 +31,23 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Turn ACTION_SEND text into pocketto://chat?text=… so JS deep-link
-     * handling can open a new chat with the shared body.
+     * ACTION_SEND / ACTION_SEND_MULTIPLE:
+     * - files go to the share inbox and pocketto://share
+     * - plain text still opens pocketto://chat?text=…
      */
     private Intent rewriteShareIntent(Intent intent) {
         if (intent == null) return null;
-        if (!Intent.ACTION_SEND.equals(intent.getAction())) return intent;
+        String action = intent.getAction();
+        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            return intent;
+        }
+        if (ShareInbox.handleSendIntent(this, intent)) {
+            Intent view = new Intent(intent);
+            view.setAction(Intent.ACTION_VIEW);
+            view.setData(Uri.parse("pocketto://share"));
+            return view;
+        }
+        if (!Intent.ACTION_SEND.equals(action)) return intent;
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (text == null || text.trim().isEmpty()) {
             CharSequence sequence = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);

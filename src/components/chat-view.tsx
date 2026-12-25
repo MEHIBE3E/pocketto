@@ -5,6 +5,8 @@ import { Mascot } from "@/components/mascot";
 import { ProviderPicker, providerTitle } from "@/components/provider-picker";
 import { Button, TextArea, TextInput } from "@/components/ui";
 import { fileToAttachment, pickFiles, pickFromCamera, pickFromGallery } from "@/lib/attachments";
+import { nativeFileSrc } from "@/lib/pocketto-native";
+import { hydrateAttachmentDataUrl } from "@/lib/share-intake";
 import { presentBot } from "@/lib/bots";
 import { fill, LOCALE_META, type Locale } from "@/lib/i18n";
 import { activeProviderHasKey } from "@/lib/providers";
@@ -202,7 +204,15 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   const titled = Boolean(chat?.title && !untitled(chat.title));
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const composerAttachments = usePocket((state) => state.composerAttachments);
+  const setComposerAttachments = usePocket((state) => state.setComposerAttachments);
   const [attachOpen, setAttachOpen] = useState(false);
+
+  useEffect(() => {
+    if (!composerAttachments.length) return;
+    setAttachments((current) => [...composerAttachments, ...current].slice(0, 8));
+    setComposerAttachments([]);
+  }, [composerAttachments, setComposerAttachments]);
   const scroller = useRef<HTMLDivElement>(null);
   const busy = Boolean(busyId);
   const bot = shown.find((item) => item.id === chat?.botId);
@@ -231,7 +241,15 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
   async function send(text: string) {
     const value = text.trim();
     if ((!value && attachments.length === 0) || busy) return;
-    const pending = attachments;
+    const pending: ChatAttachment[] = [];
+    for (const item of attachments) {
+      if (item.kind === "image" && !item.dataUrl && item.uri) {
+        const dataUrl = await hydrateAttachmentDataUrl(item);
+        pending.push(dataUrl ? { ...item, dataUrl } : item);
+      } else {
+        pending.push(item);
+      }
+    }
     setDraft("");
     setAttachments([]);
     setAttachOpen(false);
@@ -279,8 +297,8 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
                   <ul className="flex max-w-[95%] flex-wrap gap-2">
                     {message.attachments.map((item) => (
                       <li key={item.id} className="overflow-hidden rounded-md border border-line bg-surface">
-                        {item.kind === "image" && item.dataUrl ? (
-                          <img src={item.dataUrl} alt={item.name} className="max-h-40 max-w-[12rem] object-cover" />
+                        {item.kind === "image" && (item.dataUrl || item.uri) ? (
+                          <img src={item.dataUrl || nativeFileSrc(item.uri)} alt={item.name} className="max-h-40 max-w-[12rem] object-cover" />
                         ) : (
                           <span className="block max-w-[12rem] truncate px-2 py-1 text-xs text-muted">{item.name}</span>
                         )}
@@ -315,8 +333,8 @@ export function ChatView({ listOpen, setListOpen }: { listOpen: boolean; setList
         <ul className="flex shrink-0 flex-wrap gap-2 border-t border-line px-3 py-2">
           {attachments.map((item) => (
             <li key={item.id} className="flex items-center gap-1 rounded-full border border-line bg-raised px-2 py-1 text-xs">
-              {item.kind === "image" && item.dataUrl ? (
-                <img src={item.dataUrl} alt="" className="size-5 rounded-sm object-cover" />
+              {item.kind === "image" && (item.dataUrl || item.uri) ? (
+                <img src={item.dataUrl || nativeFileSrc(item.uri)} alt="" className="size-5 rounded-sm object-cover" />
               ) : null}
               <span className="max-w-[8rem] truncate">{item.name}</span>
               <button

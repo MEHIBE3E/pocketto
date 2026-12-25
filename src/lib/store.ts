@@ -7,7 +7,17 @@ import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
 import type { PocketBackupData } from "@/lib/backup";
 import { parseProviders, stripBackupKeys } from "@/lib/backup";
-import { cancelReminderNotification, scheduleReminderNotification } from "@/lib/notifications";
+import {
+  cancelReminderNotification,
+  reconcileRemindersFromNative,
+  reconcileShortcutsFromNative,
+  scheduleReminderNotification,
+  syncNativeReminders,
+} from "@/lib/notifications";
+import { reminderNotifyId } from "@/lib/native-reminders";
+import { parseNoteAttachments, persistableNotes } from "@/lib/note-attachments";
+import { isAndroidNative } from "@/lib/pocketto-native";
+import { deleteNativeAttachment } from "@/lib/share-intake";
 import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
 import { nextReminderAt } from "@/lib/reminders";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
@@ -23,22 +33,27 @@ import type {
   MiniApp,
   Note,
   OsChoice,
+  PocketAttachment,
   PocketTab,
   ProviderConfig,
   ProvidersState,
   Reminder,
   ReminderRepeat,
+  Shortcut,
+  ShortcutDraftBody,
   SiriEntry,
   ThemeMode,
   ViewId,
   VoicePrefs,
 } from "@/lib/types";
+import { parseBackupShortcuts, validateShortcutDraft } from "@/lib/shortcuts";
 
 type Persisted = {
   chats: Chat[];
   activeChatId: string | null;
   bots: Bot[];
   reminders: Reminder[];
+  shortcuts: Shortcut[];
   notes: Note[];
   events: CalEvent[];
   apps: MiniApp[];
@@ -89,16 +104,26 @@ type PocketState = Persisted & {
   deleteReminder: (id: string) => void;
   rescheduleReminder: (id: string, at: string, when: string) => void;
   updateReminder: (id: string, patch: Partial<Pick<Reminder, "title" | "when" | "at" | "repeat" | "done">>) => void;
-  addNote: (title: string, body: string) => void;
+  addNote: (title: string, body: string, attachments?: PocketAttachment[]) => void;
   updateNote: (id: string, title: string, body: string) => void;
   deleteNote: (id: string) => void;
+  removeNoteAttachment: (noteId: string, attachmentId: string) => void;
+  pendingShares: PocketAttachment[];
+  composerAttachments: PocketAttachment[];
+  setPendingShares: (pendingShares: PocketAttachment[]) => void;
+  setComposerAttachments: (composerAttachments: PocketAttachment[]) => void;
   addEvent: (title: string, date: string, time: string) => void;
   deleteEvent: (id: string) => void;
   deleteApp: (id: string) => void;
   togglePin: (id: string) => void;
   setCap: (key: keyof Caps, value: boolean) => void;
   setAuto: (key: keyof AutoPrefs, value: boolean) => void;
-  pushSiri: (phrase: string, summary: string) => void;
+  pushSiri: (phrase: string, summary: string, extra?: { shortcutId?: string; ok?: boolean }) => void;
+  addShortcut: (draft: ShortcutDraftBody) => string | null;
+  updateShortcut: (id: string, patch: Partial<ShortcutDraftBody>) => boolean;
+  deleteShortcut: (id: string) => void;
+  toggleShortcut: (id: string, enabled?: boolean) => void;
+  recordShortcutRun: (id: string, ok: boolean) => void;
   setNotice: (notice: string | null) => void;
   setReturnTo: (returnTo: string | null) => void;
   setLocale: (locale: Locale) => void;
@@ -133,6 +158,7 @@ function fresh(): Persisted {
     activeChatId: null,
     bots: DEFAULT_BOTS,
     reminders: [],
+    shortcuts: [],
     notes: [],
     events: [],
     apps: SAMPLE_APPS,
@@ -207,7 +233,29 @@ function reminderFromState(id: string): Reminder | undefined {
   return usePocket.getState().reminders.find((item) => item.id === id);
 }
 
+function withNotifyIds(reminders: Reminder[]): Reminder[] {
+  let changed = false;
+  const next = reminders.map((item) => {
+    const notifyId = reminderNotifyId(item);
+    if (item.notifyId === notifyId) return item;
+    changed = true;
+    return { ...item, notifyId };
+  });
+  return changed ? next : reminders;
+}
+
+function syncAndroidReminders() {
+  const state = usePocket.getState();
+  const reminders = withNotifyIds(state.reminders);
+  if (reminders !== state.reminders) usePocket.setState({ reminders });
+  void syncNativeReminders(reminders, state.auto.notify, state.shortcuts);
+}
+
 function syncReminderNotification(reminder: Reminder | undefined) {
+  if (isAndroidNative()) {
+    syncAndroidReminders();
+    return;
+  }
   if (!reminder) return;
   const state = usePocket.getState();
   void (async () => {
@@ -247,6 +295,8 @@ export const usePocket = create<PocketState>()(
       ...fresh(),
       notice: null,
       returnTo: null,
+      pendingShares: [],
+      composerAttachments: [],
       createChat: (botId) => {
         const id = crypto.randomUUID();
         const resolved = botId === undefined ? get().defaultBotId : botId;
@@ -426,6 +476,7 @@ export const usePocket = create<PocketState>()(
         const existing = reminderFromState(id);
         if (existing) void cancelReminderNotification(existing.notifyId);
         set((state) => ({ reminders: state.reminders.filter((item) => item.id !== id) }));
+        if (isAndroidNative()) syncAndroidReminders();
       },
       rescheduleReminder: (id, at, when) => {
         set((state) => ({
@@ -439,7 +490,7 @@ export const usePocket = create<PocketState>()(
         }));
         syncReminderNotification(reminderFromState(id));
       },
-      addNote: (title, body) =>
+      addNote: (title, body, attachments) =>
         set((state) => ({
           notes: [
             {
@@ -447,6 +498,7 @@ export const usePocket = create<PocketState>()(
               title: title.trim().slice(0, 120) || dict(get().locale).defaults.note,
               body: body.trim().slice(0, 8000),
               updatedAt: Date.now(),
+              attachments: attachments?.length ? attachments : undefined,
             },
             ...state.notes,
           ].slice(0, 80),
@@ -459,7 +511,27 @@ export const usePocket = create<PocketState>()(
               : note,
           ),
         })),
-      deleteNote: (id) => set((state) => ({ notes: state.notes.filter((note) => note.id !== id) })),
+      deleteNote: (id) => {
+        const existing = get().notes.find((note) => note.id === id);
+        for (const attachment of existing?.attachments ?? []) {
+          void deleteNativeAttachment(attachment.uri);
+        }
+        set((state) => ({ notes: state.notes.filter((note) => note.id !== id) }));
+      },
+      removeNoteAttachment: (noteId, attachmentId) => {
+        const note = get().notes.find((item) => item.id === noteId);
+        const attachment = note?.attachments?.find((item) => item.id === attachmentId);
+        if (attachment) void deleteNativeAttachment(attachment.uri);
+        set((state) => ({
+          notes: state.notes.map((item) =>
+            item.id === noteId
+              ? { ...item, attachments: (item.attachments ?? []).filter((row) => row.id !== attachmentId), updatedAt: Date.now() }
+              : item,
+          ),
+        }));
+      },
+      setPendingShares: (pendingShares) => set({ pendingShares }),
+      setComposerAttachments: (composerAttachments) => set({ composerAttachments }),
       addEvent: (title, date, time) =>
         set((state) => ({
           events: [
@@ -488,6 +560,10 @@ export const usePocket = create<PocketState>()(
       setAuto: (key, value) => {
         set((state) => ({ auto: { ...state.auto, [key]: value } }));
         if (key !== "notify") return;
+        if (isAndroidNative()) {
+          syncAndroidReminders();
+          return;
+        }
         const reminders = get().reminders;
         if (value) {
           for (const reminder of reminders) syncReminderNotification(reminder);
@@ -495,7 +571,7 @@ export const usePocket = create<PocketState>()(
           for (const reminder of reminders) void cancelReminderNotification(reminder.notifyId);
         }
       },
-      pushSiri: (phrase, summary) =>
+      pushSiri: (phrase, summary, extra) =>
         set((state) => ({
           siriLog: [
             {
@@ -503,9 +579,53 @@ export const usePocket = create<PocketState>()(
               at: Date.now(),
               phrase: phrase.trim().slice(0, 180),
               summary: summary.trim().slice(0, 180),
+              shortcutId: extra?.shortcutId,
+              ok: extra?.ok,
             },
             ...state.siriLog,
           ].slice(0, 12),
+        })),
+      addShortcut: (draft) => {
+        const parsed = validateShortcutDraft(draft);
+        if (!parsed.ok) return null;
+        const id = crypto.randomUUID();
+        const now = Date.now();
+        set((state) => ({
+          shortcuts: [{ id, ...parsed.draft, createdAt: now, updatedAt: now }, ...state.shortcuts].slice(0, 40),
+        }));
+        if (isAndroidNative()) syncAndroidReminders();
+        return id;
+      },
+      updateShortcut: (id, patch) => {
+        const current = get().shortcuts.find((item) => item.id === id);
+        if (!current) return false;
+        const parsed = validateShortcutDraft({ ...current, ...patch });
+        if (!parsed.ok) return false;
+        set((state) => ({
+          shortcuts: state.shortcuts.map((item) =>
+            item.id === id ? { ...item, ...parsed.draft, updatedAt: Date.now() } : item,
+          ),
+        }));
+        if (isAndroidNative()) syncAndroidReminders();
+        return true;
+      },
+      deleteShortcut: (id) => {
+        set((state) => ({ shortcuts: state.shortcuts.filter((item) => item.id !== id) }));
+        if (isAndroidNative()) syncAndroidReminders();
+      },
+      toggleShortcut: (id, enabled) => {
+        set((state) => ({
+          shortcuts: state.shortcuts.map((item) =>
+            item.id === id ? { ...item, enabled: enabled ?? !item.enabled, updatedAt: Date.now() } : item,
+          ),
+        }));
+        if (isAndroidNative()) syncAndroidReminders();
+      },
+      recordShortcutRun: (id, ok) =>
+        set((state) => ({
+          shortcuts: state.shortcuts.map((item) =>
+            item.id === id ? { ...item, lastRunAt: Date.now(), lastRunOk: ok } : item,
+          ),
         })),
       setNotice: (notice) => set({ notice }),
       setReturnTo: (returnTo) => set({ returnTo }),
@@ -574,7 +694,7 @@ export const usePocket = create<PocketState>()(
           const missing = SAMPLE_APPS.filter((app) => !ids.has(app.id));
           return { apps: [...state.apps, ...missing] };
         }),
-      resetLocal: () =>
+      resetLocal: () => {
         set((state) => ({
           ...fresh(),
           locale: state.locale,
@@ -582,7 +702,9 @@ export const usePocket = create<PocketState>()(
           accent: state.accent,
           notice: null,
           returnTo: null,
-        })),
+        }));
+        if (isAndroidNative()) syncAndroidReminders();
+      },
       exportBackup: () => {
         const state = get();
         const data: PocketBackupData = {
@@ -590,7 +712,8 @@ export const usePocket = create<PocketState>()(
           activeChatId: state.activeChatId,
           bots: state.bots,
           reminders: state.reminders,
-          notes: state.notes,
+          shortcuts: state.shortcuts,
+          notes: persistableNotes(state.notes),
           events: state.events,
           apps: state.apps,
           appData: state.appData,
@@ -637,7 +760,9 @@ export const usePocket = create<PocketState>()(
           returnTo: null,
         }));
         const next = get();
-        if (next.auto.notify) {
+        if (isAndroidNative()) {
+          syncAndroidReminders();
+        } else if (next.auto.notify) {
           for (const reminder of next.reminders) syncReminderNotification(reminder);
         }
       },
@@ -651,7 +776,8 @@ export const usePocket = create<PocketState>()(
         activeChatId: state.activeChatId,
         bots: state.bots,
         reminders: state.reminders,
-        notes: state.notes,
+        shortcuts: state.shortcuts,
+        notes: persistableNotes(state.notes),
         events: state.events,
         apps: state.apps,
         appData: state.appData,
@@ -701,10 +827,18 @@ export const usePocket = create<PocketState>()(
           xaiModel: providers.xai.model || DEFAULT_XAI_MODEL,
           backupIncludeKeys: Boolean(saved.backupIncludeKeys),
           onboardingDone: Boolean(saved.onboardingDone),
+          shortcuts: parseBackupShortcuts(saved.shortcuts),
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
             ...item,
             repeat: item.repeat ?? "none",
+            notifyId: item.notifyId && item.notifyId > 0 ? item.notifyId : reminderNotifyId(item),
           })),
+          notes: persistableNotes(
+            (saved.notes ?? current.notes).map((note) => ({
+              ...note,
+              attachments: parseNoteAttachments(note.attachments),
+            })),
+          ),
           chats: (saved.chats ?? current.chats).map((chat) => ({
             ...chat,
             pinned: Boolean(chat.pinned),
@@ -741,7 +875,22 @@ export function stopTurn() {
 }
 
 export function resyncReminderNotifications() {
+  if (isAndroidNative()) {
+    syncAndroidReminders();
+    return;
+  }
   for (const reminder of usePocket.getState().reminders) {
     syncReminderNotification(reminder);
   }
+}
+
+export async function hydrateNativeReminders() {
+  if (!isAndroidNative()) return;
+  const current = usePocket.getState().reminders;
+  const reconciled = await reconcileRemindersFromNative(current);
+  if (reconciled !== current) usePocket.setState({ reminders: reconciled });
+  const shortcuts = usePocket.getState().shortcuts;
+  const nextShortcuts = await reconcileShortcutsFromNative(shortcuts);
+  if (nextShortcuts !== shortcuts) usePocket.setState({ shortcuts: nextShortcuts });
+  syncAndroidReminders();
 }

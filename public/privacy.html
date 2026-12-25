@@ -16,14 +16,15 @@
   <body>
     <main>
       <h1>Pocketto privacy</h1>
-      <p>Pocketto keeps your pocket data on this device. Reminders, notes, calendar events, chats, bots, and mini-app data stay in local storage unless you export a backup yourself.</p>
-      <h2>Optional model key</h2>
-      <p>If you paste an xAI API key in Settings, it is stored only on this device and sent directly to api.x.ai when you chat. Pocketto does not upload that key to our servers. Without a key, offline commands still work on-device.</p>
+      <p>Pocketto 1.3.0 is a private local app. Reminders, notes, calendar events, chats, bots, and mini-app data stay on this device unless you export a backup yourself. There is no account, tracking SDK, or advertising identifier.</p>
+      <h2>Optional model keys</h2>
+      <p>If you paste an API key for xAI, OpenAI, Gemini, Anthropic, or a custom endpoint in Settings, it is stored only on this device and sent directly to that provider when you chat. Pocketto does not upload keys or pocket data to our servers. Pocket content is sent to a model only after you explicitly start a chat that uses that key. Offline commands still work without a key.</p>
+      <p>Gemini Free tier may use prompts to improve Google products, and some Gemini models can be limited or unavailable in the EU/EEA. A paid Gemini API key follows paid-tier data terms.</p>
       <h2>Permissions</h2>
-      <p>The Android app uses the Internet permission only for optional model replies and fonts. Notifications are optional and only for timed reminders while the app is open. There is no account, tracking SDK, or advertising identifier.</p>
+      <p>The Android app uses Internet for optional model replies. Camera and microphone are optional for photos and voice. Gallery photos are chosen with the system Photo Picker, without a media-library permission. Notifications are optional and used for timed reminders. Exact reminder timing uses <code>SCHEDULE_EXACT_ALARM</code> when you allow Alarms &amp; reminders; if that access is denied, Pocketto falls back to an inexact alarm. The app does not request <code>USE_EXACT_ALARM</code>. After reboot, an app update, or a clock change, saved reminders are restored from on-device storage. Android cloud backup is disabled.</p>
       <h2>Contact</h2>
       <p>Questions: the GitHub repository owner for Pocketto.</p>
-      <p lang="cs"><strong>Česky:</strong> Data kapsy zůstávají na zařízení. Volitelný xAI klíč se ukládá jen lokálně a posílá se přímo na api.x.ai. Bez klíče fungují offline příkazy.</p>
+      <p lang="cs"><strong>Česky:</strong> Pocketto 1.3.0 je soukromá lokální aplikace. Data kapsy zůstávají na zařízení. Volitelné API klíče se ukládají jen lokálně a posílají se přímo poskytovateli, až když sám spustíš chat. Obsah kapsy se do AI neposílá bez tohoto výslovného kroku. Fotky z galerie se vybírají systémovým Photo Pickerem, bez oprávnění k celé knihovně médií. Připomínky používají oznámení a na Androidu systémové budíky; přesné budíky jdou přes <code>SCHEDULE_EXACT_ALARM</code>, při zamítnutí se použije nepřesný fallback. Aplikace nežádá <code>USE_EXACT_ALARM</code>. Záloha Androidu do cloudu je vypnutá.</p>
     </main>
   </body>
 </html>

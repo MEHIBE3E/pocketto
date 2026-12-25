@@ -21,6 +21,17 @@ export type AiProviderId = "xai" | "openai" | "gemini" | "anthropic" | "custom";
 
 export type AttachmentKind = "image" | "pdf" | "text" | "file";
 
+export type PocketAttachment = {
+  id: string;
+  kind: AttachmentKind;
+  name: string;
+  mime: string;
+  size: number;
+  uri?: string;
+  dataUrl?: string;
+  textExtract?: string;
+};
+
 export type ChatAttachment = {
   id: string;
   kind: AttachmentKind;
@@ -29,6 +40,7 @@ export type ChatAttachment = {
   dataUrl?: string;
   textExtract?: string;
   size: number;
+  uri?: string;
 };
 
 export type VoicePrefs = {
@@ -48,11 +60,59 @@ export type Reminder = {
   notifyId?: number | null;
 };
 
+export type NativeReminderSnapshot = {
+  id: string;
+  notifyId: number;
+  title: string;
+  atEpochMs: number;
+  repeat: ReminderRepeat;
+  whenLabel: string;
+  done: boolean;
+  kind?: "reminder" | "shortcut";
+  shortcutId?: string;
+};
+
+export type ShortcutTrigger =
+  | { kind: "manual" }
+  | { kind: "schedule"; repeat: ReminderRepeat; at: string; notifyId?: number | null }
+  | { kind: "share_text" }
+  | { kind: "morning_open" };
+
+export type ShortcutAction =
+  | { id: string; kind: "create_reminder"; title: string; when: string; at?: string; repeat?: ReminderRepeat }
+  | { id: string; kind: "complete_reminder"; matchTitle: string }
+  | { id: string; kind: "create_note"; title: string; body: string }
+  | { id: string; kind: "create_event"; title: string; date: string; time: string }
+  | { id: string; kind: "daily_overview" }
+  | { id: string; kind: "open_app"; appId: string }
+  | { id: string; kind: "ai_prompt"; prompt: string; output: "note" | "notify"; noteTitle?: string }
+  | { id: string; kind: "notify"; title: string; body: string }
+  | { id: string; kind: "open_url"; url: string; label?: string };
+
+export type Shortcut = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  trigger: ShortcutTrigger;
+  actions: ShortcutAction[];
+  createdAt: number;
+  updatedAt: number;
+  lastRunAt?: number;
+  lastRunOk?: boolean;
+};
+
+export type ShortcutDraftBody = Omit<Shortcut, "id" | "createdAt" | "updatedAt" | "lastRunAt" | "lastRunOk">;
+
+export type ShortcutDraft =
+  | { ok: true; draft: ShortcutDraftBody; warnings?: string[] }
+  | { ok: false; reason: string; unsupportedRequest?: string };
+
 export type Note = {
   id: string;
   title: string;
   body: string;
   updatedAt: number;
+  attachments?: PocketAttachment[];
 };
 
 export type CalEvent = {
@@ -60,6 +120,29 @@ export type CalEvent = {
   title: string;
   date: string;
   time: string;
+};
+
+export type MorningBrief = {
+  empty: boolean;
+  overdue: Reminder[];
+  todayReminders: Reminder[];
+  todayEvents: CalEvent[];
+  recentNotes: Note[];
+  aiSummary?: string;
+};
+
+export type PocketSearchKind = "reminder" | "note" | "event";
+
+export type PocketSearchFilter = "all" | PocketSearchKind;
+
+export type PocketSearchHit = {
+  kind: PocketSearchKind;
+  id: string;
+  title: string;
+  snippet: string;
+  meta: string;
+  score: number;
+  attachmentName?: string;
 };
 
 export type MiniApp = {
@@ -184,4 +267,6 @@ export type SiriEntry = {
   at: number;
   phrase: string;
   summary: string;
+  shortcutId?: string;
+  ok?: boolean;
 };

@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pocketto</string>
+    <string name="title_activity_main">Pocketto</string>
+    <string name="shortcut_new_chat_short">Nový chat</string>
+    <string name="shortcut_new_chat_long">Začít nový rozhovor</string>
+    <string name="shortcut_voice_short">Hlas</string>
+    <string name="shortcut_voice_long">Otevřít hlasový režim</string>
+    <string name="widget_name">Pocketto</string>
+    <string name="widget_description">Rychlé akce pro nový chat a hlas</string>
+    <string name="widget_new_chat">Nový chat</string>
+    <string name="widget_voice">Hlas</string>
+    <string name="widget_empty">Žádné nadcházející připomínky</string>
+    <string name="widget_today_count">%1$d dnes</string>
+    <string name="reminder_channel_name">Připomínky</string>
+    <string name="reminder_channel_desc">Připomínky Pocketto s časem</string>
+</resources>
