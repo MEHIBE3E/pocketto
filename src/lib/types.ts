@@ -68,7 +68,44 @@ export type NativeReminderSnapshot = {
   repeat: ReminderRepeat;
   whenLabel: string;
   done: boolean;
+  kind?: "reminder" | "shortcut";
+  shortcutId?: string;
 };
+
+export type ShortcutTrigger =
+  | { kind: "manual" }
+  | { kind: "schedule"; repeat: ReminderRepeat; at: string; notifyId?: number | null }
+  | { kind: "share_text" }
+  | { kind: "morning_open" };
+
+export type ShortcutAction =
+  | { id: string; kind: "create_reminder"; title: string; when: string; at?: string; repeat?: ReminderRepeat }
+  | { id: string; kind: "complete_reminder"; matchTitle: string }
+  | { id: string; kind: "create_note"; title: string; body: string }
+  | { id: string; kind: "create_event"; title: string; date: string; time: string }
+  | { id: string; kind: "daily_overview" }
+  | { id: string; kind: "open_app"; appId: string }
+  | { id: string; kind: "ai_prompt"; prompt: string; output: "note" | "notify"; noteTitle?: string }
+  | { id: string; kind: "notify"; title: string; body: string }
+  | { id: string; kind: "open_url"; url: string; label?: string };
+
+export type Shortcut = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  trigger: ShortcutTrigger;
+  actions: ShortcutAction[];
+  createdAt: number;
+  updatedAt: number;
+  lastRunAt?: number;
+  lastRunOk?: boolean;
+};
+
+export type ShortcutDraftBody = Omit<Shortcut, "id" | "createdAt" | "updatedAt" | "lastRunAt" | "lastRunOk">;
+
+export type ShortcutDraft =
+  | { ok: true; draft: ShortcutDraftBody; warnings?: string[] }
+  | { ok: false; reason: string; unsupportedRequest?: string };
 
 export type Note = {
   id: string;
@@ -230,4 +267,6 @@ export type SiriEntry = {
   at: number;
   phrase: string;
   summary: string;
+  shortcutId?: string;
+  ok?: boolean;
 };

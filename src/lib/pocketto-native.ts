@@ -24,6 +24,7 @@ export type PockettoNativePlugin = {
   persistAttachment(options: { cachePath: string; id: string; name: string }): Promise<{ uri: string; size: number }>;
   deleteAttachment(options: { uri: string }): Promise<void>;
   openAttachment(options: { uri: string; mime: string }): Promise<void>;
+  pinShortcut(options: { id: string; label: string }): Promise<{ supported: boolean }>;
   addListener(
     eventName: "speechPartial" | "speechFinal" | "speechError",
     listenerFunc: (event: { text?: string; isFinal?: boolean; code?: string }) => void,
@@ -54,6 +55,9 @@ const webStub: PockettoNativePlugin = {
   },
   async deleteAttachment() {},
   async openAttachment() {},
+  async pinShortcut() {
+    return { supported: false };
+  },
   async addListener() {
     return { remove: async () => {} };
   },

@@ -27,9 +27,18 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String whenLabel = row != null ? row.optString("whenLabel", "") : "";
 
         ReminderScheduler.ensureChannel(context);
-        Intent open = new Intent(context, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        open.putExtra(ReminderScheduler.EXTRA_ID, reminderId);
+        Intent open;
+        boolean shortcut = row != null && "shortcut".equals(row.optString("kind", "reminder"));
+        if (shortcut) {
+            String shortcutId = row.optString("shortcutId", reminderId.replace("shortcut:", ""));
+            open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("pocketto://shortcut/" + shortcutId));
+            open.setClass(context, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        } else {
+            open = new Intent(context, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            open.putExtra(ReminderScheduler.EXTRA_ID, reminderId);
+        }
         PendingIntent tap = PendingIntent.getActivity(
                 context,
                 notifyId,

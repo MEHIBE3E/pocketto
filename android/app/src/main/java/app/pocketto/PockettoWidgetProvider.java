@@ -103,6 +103,7 @@ public class PockettoWidgetProvider extends AppWidgetProvider {
         for (int i = 0; i < snapshot.length(); i++) {
             JSONObject row = snapshot.optJSONObject(i);
             if (row == null || row.optBoolean("done", false)) continue;
+            if ("shortcut".equals(row.optString("kind", "reminder"))) continue;
             items.add(row);
         }
         Collections.sort(items, new Comparator<JSONObject>() {

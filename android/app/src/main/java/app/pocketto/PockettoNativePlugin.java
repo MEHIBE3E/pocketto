@@ -422,7 +422,42 @@ public class PockettoNativePlugin extends Plugin {
         next.put("repeat", row.optString("repeat", "none"));
         next.put("whenLabel", row.optString("whenLabel"));
         next.put("done", row.optBoolean("done"));
+        String kind = row.optString("kind", "reminder");
+        next.put("kind", "shortcut".equals(kind) ? "shortcut" : "reminder");
+        if ("shortcut".equals(kind)) next.put("shortcutId", row.optString("shortcutId"));
         return next;
+    }
+
+    @PluginMethod
+    public void pinShortcut(PluginCall call) {
+        JSObject ret = new JSObject();
+        String id = call.getString("id", "");
+        String label = call.getString("label", "Pocketto");
+        if (id.isEmpty()) {
+            ret.put("supported", false);
+            call.resolve(ret);
+            return;
+        }
+        try {
+            if (!androidx.core.content.pm.ShortcutManagerCompat.isRequestPinShortcutSupported(getContext())) {
+                ret.put("supported", false);
+                call.resolve(ret);
+                return;
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("pocketto://shortcut/" + id));
+            intent.setClass(getContext(), MainActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            androidx.core.content.pm.ShortcutInfoCompat info = new androidx.core.content.pm.ShortcutInfoCompat.Builder(getContext(), "shortcut-" + id)
+                    .setShortLabel(label)
+                    .setIntent(intent)
+                    .build();
+            boolean requested = androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(getContext(), info, null);
+            ret.put("supported", requested);
+            call.resolve(ret);
+        } catch (Exception ex) {
+            ret.put("supported", false);
+            call.resolve(ret);
+        }
     }
 
     @Override

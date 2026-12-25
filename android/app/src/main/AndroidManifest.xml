@@ -57,6 +57,7 @@
                 <data android:scheme="pocketto" android:host="share" />
                 <data android:scheme="pocketto" android:host="reminders" />
                 <data android:scheme="pocketto" android:host="pocket" />
+                <data android:scheme="pocketto" android:host="shortcut" />
             </intent-filter>
 
             <meta-data

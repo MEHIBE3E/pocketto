@@ -2,6 +2,7 @@ import { isLocale, type Locale } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { DEFAULT_MODELS, defaultProviders, migrateGeminiModel, PROVIDER_IDS } from "@/lib/providers";
 import { parseNoteAttachments, persistableNotes } from "@/lib/note-attachments";
+import { parseBackupShortcuts } from "@/lib/shortcuts";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
   AccentId,
@@ -19,6 +20,7 @@ import type {
   ProvidersState,
   Reminder,
   ReminderRepeat,
+  Shortcut,
   SiriEntry,
   ThemeMode,
   ViewId,
@@ -32,6 +34,7 @@ export type PocketBackupData = {
   activeChatId: string | null;
   bots: Bot[];
   reminders: Reminder[];
+  shortcuts: Shortcut[];
   notes: Note[];
   events: CalEvent[];
   apps: MiniApp[];
@@ -176,6 +179,7 @@ export function parseBackup(raw: string): PocketBackupData {
       ...item,
       repeat: cleanRepeat((item as Reminder).repeat),
     })),
+    shortcuts: parseBackupShortcuts(data.shortcuts),
     notes: persistableNotes(
       asArray<Note>(data.notes).map((note) => ({
         ...note,

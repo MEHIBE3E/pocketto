@@ -1,6 +1,12 @@
 import { isAndroidNative, PockettoNative } from "@/lib/pocketto-native";
-import { applyNativeReminderSnapshot, reminderNotifyId, toNativeReminderSnapshots } from "@/lib/native-reminders";
-import type { NativeReminderSnapshot, Reminder } from "@/lib/types";
+import {
+  applyNativeReminderSnapshot,
+  applyNativeShortcutSnapshot,
+  reminderNotifyId,
+  toNativeReminderSnapshots,
+  toNativeShortcutSnapshots,
+} from "@/lib/native-reminders";
+import type { NativeReminderSnapshot, Reminder, Shortcut } from "@/lib/types";
 
 let nextNotifyId = 1000;
 
@@ -25,12 +31,19 @@ export async function ensureNotificationPermission(): Promise<"granted" | "denie
   }
 }
 
-export async function syncNativeReminders(reminders: Reminder[], notifyEnabled: boolean): Promise<void> {
+export async function syncNativeReminders(
+  reminders: Reminder[],
+  notifyEnabled: boolean,
+  shortcuts: Shortcut[] = [],
+): Promise<void> {
   if (!isAndroidNative()) return;
-  const items = toNativeReminderSnapshots(
-    reminders.map((item) => ({ ...item, notifyId: reminderNotifyId(item) })),
-    notifyEnabled,
-  );
+  const items = [
+    ...toNativeReminderSnapshots(
+      reminders.map((item) => ({ ...item, notifyId: reminderNotifyId(item) })),
+      notifyEnabled,
+    ),
+    ...toNativeShortcutSnapshots(shortcuts, notifyEnabled),
+  ];
   try {
     await PockettoNative.syncReminders({ items });
   } catch {
@@ -50,7 +63,15 @@ export async function readNativeReminderSnapshot(): Promise<NativeReminderSnapsh
 
 export async function reconcileRemindersFromNative(reminders: Reminder[]): Promise<Reminder[]> {
   const snapshots = await readNativeReminderSnapshot();
-  return applyNativeReminderSnapshot(reminders, snapshots);
+  return applyNativeReminderSnapshot(
+    reminders,
+    snapshots.filter((item) => item.kind !== "shortcut"),
+  );
+}
+
+export async function reconcileShortcutsFromNative(shortcuts: Shortcut[]): Promise<Shortcut[]> {
+  const snapshots = await readNativeReminderSnapshot();
+  return applyNativeShortcutSnapshot(shortcuts, snapshots);
 }
 
 export async function scheduleReminderNotification(reminder: Reminder, body: string): Promise<number | null> {
