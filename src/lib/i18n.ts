@@ -228,6 +228,40 @@ export type Dict = {
     capAppsHint: string;
     reset: string;
   };
+  brief: {
+    title: string;
+    overdue: string;
+    todayReminders: string;
+    todayEvents: string;
+    recentNotes: string;
+    emptyTitle: string;
+    emptyBody: string;
+    addReminder: string;
+    addNote: string;
+    aiButton: string;
+    aiHint: string;
+    aiLoading: string;
+    aiError: string;
+    retry: string;
+    cancel: string;
+    hide: string;
+    refresh: string;
+  };
+  search: {
+    placeholder: string;
+    filterAll: string;
+    filterReminders: string;
+    filterNotes: string;
+    filterCalendar: string;
+    askAi: string;
+    emptyTitle: string;
+    emptyHint: string;
+    resetFilter: string;
+    badgeReminder: string;
+    badgeNote: string;
+    badgeAttachment: string;
+    badgeCalendar: string;
+  };
   siri: {
     iosLead: string;
     otherLead: string;
@@ -635,6 +669,40 @@ const en: Dict = {
     capApps: "Mini-apps",
     capAppsHint: "The agent may assemble a small HTML app.",
     reset: "Delete local data",
+  },
+  brief: {
+    title: "Morning brief",
+    overdue: "Overdue",
+    todayReminders: "Today’s reminders",
+    todayEvents: "Today’s events",
+    recentNotes: "Recent notes",
+    emptyTitle: "You’re all clear today",
+    emptyBody: "No reminders or events scheduled for today.",
+    addReminder: "+ Reminder",
+    addNote: "+ Note",
+    aiButton: "Summarize with AI",
+    aiHint: "Sends today’s overview to your AI only when tapped.",
+    aiLoading: "Preparing summary…",
+    aiError: "Couldn’t load AI summary. Check the connection or API key.",
+    retry: "Try again",
+    cancel: "Cancel",
+    hide: "Hide",
+    refresh: "Refresh",
+  },
+  search: {
+    placeholder: "Search Pocket (accent-insensitive)…",
+    filterAll: "All",
+    filterReminders: "Reminders",
+    filterNotes: "Notes",
+    filterCalendar: "Calendar",
+    askAi: "Ask AI about results",
+    emptyTitle: "Nothing found for",
+    emptyHint: "Try a shorter query or switch filter to All.",
+    resetFilter: "Show all",
+    badgeReminder: "Reminder",
+    badgeNote: "Note",
+    badgeAttachment: "Note · Attachment",
+    badgeCalendar: "Calendar",
   },
   siri: {
     iosLead: "Pocketto does not register with Siri directly. Shortcuts opens the sentence here, and Pocketto handles it for free, with no account.",
@@ -1113,6 +1181,40 @@ const cs: Dict = {
     capApps: "Miniaplikace",
     capAppsHint: "Agent smí složit malou HTML aplikaci.",
     reset: "Smazat místní data",
+  },
+  brief: {
+    title: "Ranní přehled",
+    overdue: "Po termínu",
+    todayReminders: "Dnešní připomínky",
+    todayEvents: "Dnešní události",
+    recentNotes: "Poslední poznámky",
+    emptyTitle: "Dnes máš volno",
+    emptyBody: "Žádné připomínky ani události na dnešek.",
+    addReminder: "+ Připomínka",
+    addNote: "+ Poznámka",
+    aiButton: "Shrnout pomocí AI",
+    aiHint: "Odešle dnešní přehled modelu až po klepnutí.",
+    aiLoading: "Připravuji shrnutí…",
+    aiError: "AI shrnutí se nepodařilo načíst. Zkontroluj připojení nebo API klíč.",
+    retry: "Zkusit znovu",
+    cancel: "Zrušit",
+    hide: "Skrýt",
+    refresh: "Obnovit",
+  },
+  search: {
+    placeholder: "Hledat v kapse (bez diakritiky)…",
+    filterAll: "Vše",
+    filterReminders: "Připomínky",
+    filterNotes: "Poznámky",
+    filterCalendar: "Kalendář",
+    askAi: "Zeptat se AI nad výsledky",
+    emptyTitle: "Nic nenalezeno pro",
+    emptyHint: "Zkus kratší výraz nebo přepni filtr na Vše.",
+    resetFilter: "Zobrazit vše",
+    badgeReminder: "Připomínka",
+    badgeNote: "Poznámka",
+    badgeAttachment: "Poznámka · Příloha",
+    badgeCalendar: "Kalendář",
   },
   siri: {
     iosLead: "Siri Pocketto přímo neregistruje. Ve Zkratkách otevře větu tady a Pocketto ji vyřídí zdarma, bez účtu.",

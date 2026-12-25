@@ -141,9 +141,10 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
   const openVoice = target === "voice" || viewParam === "voice";
   const openChat = target === "chat" || viewParam === "chat" || isScheme;
   const openReminders = target === "reminders" || viewParam === "reminders";
+  const openPocket = target === "pocket" || viewParam === "pocket";
   const openShare = target === "share" || viewParam === "share";
 
-  if (!openNew && !openVoice && !openChat && !openReminders && !openShare && !text) return false;
+  if (!openNew && !openVoice && !openChat && !openReminders && !openPocket && !openShare && !text) return false;
 
   if (openShare) {
     const intake = await consumeNativeShares();
@@ -164,6 +165,9 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
     store.setView("voice");
   } else if (openReminders) {
     store.setView("reminders");
+  } else if (openPocket) {
+    store.setView("pocket");
+    store.setPocketTab("reminders");
   } else if (openNew || openChat || text) {
     store.setView("chat");
   }
@@ -175,7 +179,7 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
     return true;
   }
 
-  return openVoice || openChat || openReminders;
+  return openVoice || openChat || openReminders || openPocket;
 }
 
 async function attachUrlListener() {

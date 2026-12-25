@@ -55,6 +55,8 @@
                 <data android:scheme="pocketto" android:host="voice" />
                 <data android:scheme="pocketto" android:host="new" />
                 <data android:scheme="pocketto" android:host="share" />
+                <data android:scheme="pocketto" android:host="reminders" />
+                <data android:scheme="pocketto" android:host="pocket" />
             </intent-filter>
 
             <meta-data

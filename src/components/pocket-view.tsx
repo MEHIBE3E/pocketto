@@ -1,5 +1,7 @@
 import { useContext, useMemo, useState } from "react";
-import { Check, FileText, Trash2 } from "lucide-react";
+import { Check, FileText, Search, Trash2, X } from "lucide-react";
+import { MorningBriefCard } from "@/components/morning-brief-card";
+import { PocketSearchPanel } from "@/components/pocket-search-panel";
 import * as Switch from "@radix-ui/react-switch";
 import { OsContext } from "@/components/frame";
 import { SiriPanel } from "@/components/siri-panel";
@@ -12,7 +14,7 @@ import { shareText } from "@/lib/share";
 import { openNativeAttachment } from "@/lib/share-intake";
 import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
-import type { Caps, PocketAttachment, PocketTab, ReminderRepeat } from "@/lib/types";
+import type { Caps, PocketAttachment, PocketSearchFilter, PocketTab, ReminderRepeat } from "@/lib/types";
 
 export function PocketView() {
   const os = useContext(OsContext);
@@ -20,6 +22,8 @@ export function PocketView() {
   const setTab = usePocket((state) => state.setPocketTab);
   const { m } = useI18n();
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PocketSearchFilter>("all");
+  const searching = query.trim().length > 0;
   const tabs: { id: PocketTab; label: string }[] = [
     { id: "reminders", label: m.pocket.reminders },
     { id: "notes", label: m.pocket.notes },
@@ -35,16 +39,42 @@ export function PocketView() {
       </header>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4">
-          {tab === "reminders" || tab === "notes" || tab === "calendar" ? (
-            <Field label={m.pocket.search}>
-              <TextInput
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={m.pocket.searchPlaceholder}
-                aria-label={m.pocket.search}
-              />
-            </Field>
+          <MorningBriefCard />
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" strokeWidth={1.75} />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={m.search.placeholder}
+              aria-label={m.pocket.search}
+              className="h-11 w-full rounded-[14px] border border-line bg-surface py-0 pl-10 pr-11 text-sm text-ink outline-none placeholder:text-faint"
+            />
+            {query ? (
+              <button
+                type="button"
+                className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted"
+                aria-label={m.search.resetFilter}
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              >
+                <X className="size-4" strokeWidth={1.75} />
+              </button>
+            ) : null}
+          </label>
+          {searching ? (
+            <PocketSearchPanel
+              query={query}
+              filter={filter}
+              onFilter={setFilter}
+              onReset={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            />
           ) : null}
+          {searching ? null : (
           <div className="flex flex-wrap gap-1 rounded-lg bg-surface p-1" role="tablist">
             {tabs.map((item) => (
               <button
@@ -62,11 +92,12 @@ export function PocketView() {
               </button>
             ))}
           </div>
-          {tab === "reminders" ? <Reminders query={query} /> : null}
-          {tab === "notes" ? <Notes query={query} /> : null}
-          {tab === "calendar" ? <Calendar query={query} /> : null}
-          {tab === "siri" ? <SiriPanel /> : null}
-          {tab === "caps" ? <Capabilities /> : null}
+          )}
+          {searching ? null : tab === "reminders" ? <Reminders query="" /> : null}
+          {searching ? null : tab === "notes" ? <Notes query="" /> : null}
+          {searching ? null : tab === "calendar" ? <Calendar query="" /> : null}
+          {searching ? null : tab === "siri" ? <SiriPanel /> : null}
+          {searching ? null : tab === "caps" ? <Capabilities /> : null}
         </div>
       </div>
     </section>

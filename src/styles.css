@@ -198,6 +198,10 @@ html[data-theme="light"] .shell-bg {
   }
 }
 
+.brief-ai {
+  border-left: 3px solid var(--color-sun);
+}
+
 .os-title {
   font-family: var(--font-display);
   font-size: 1.75rem;

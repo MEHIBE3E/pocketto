@@ -85,6 +85,29 @@ export type CalEvent = {
   time: string;
 };
 
+export type MorningBrief = {
+  empty: boolean;
+  overdue: Reminder[];
+  todayReminders: Reminder[];
+  todayEvents: CalEvent[];
+  recentNotes: Note[];
+  aiSummary?: string;
+};
+
+export type PocketSearchKind = "reminder" | "note" | "event";
+
+export type PocketSearchFilter = "all" | PocketSearchKind;
+
+export type PocketSearchHit = {
+  kind: PocketSearchKind;
+  id: string;
+  title: string;
+  snippet: string;
+  meta: string;
+  score: number;
+  attachmentName?: string;
+};
+
 export type MiniApp = {
   id: string;
   name: string;
