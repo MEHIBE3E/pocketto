@@ -6,10 +6,11 @@ import {
   type Intent,
 } from "@/lib/commands";
 import { dict, fill, LOCALE_META } from "@/lib/i18n";
+import { isAndroidNative } from "@/lib/pocketto-native";
 import { nextReminderAt, notifyKey } from "@/lib/reminders";
+import { hydrateNativeReminders, usePocket } from "@/lib/store";
 import { sampleName } from "@/lib/sample-apps";
 import { runTurn } from "@/lib/run-turn";
-import { usePocket } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
 
 const LAUNCH_KEYS = [
@@ -173,10 +174,24 @@ async function attachUrlListener() {
   }
 }
 
+async function attachResumeReconcile() {
+  if (!isAndroidNative()) return;
+  try {
+    const { App } = await import("@capacitor/app");
+    App.addListener("appStateChange", (state) => {
+      if (state.isActive) void hydrateNativeReminders();
+    });
+  } catch {
+    /* web preview */
+  }
+}
+
 export async function consumeLaunch() {
   if (started || typeof window === "undefined") return;
   started = true;
   await attachUrlListener();
+  await attachResumeReconcile();
+  await hydrateNativeReminders();
 
   let handled = false;
   try {
@@ -239,6 +254,10 @@ export function watchReminders() {
   if (watching || typeof window === "undefined") return () => {};
   watching = true;
   const tick = () => {
+    if (isAndroidNative()) {
+      void hydrateNativeReminders();
+      return;
+    }
     const store = usePocket.getState();
     if (!store.auto.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const due = store.reminders.filter(

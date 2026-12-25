@@ -5,7 +5,7 @@ export const PROVIDER_IDS: AiProviderId[] = ["xai", "openai", "gemini", "anthrop
 export const DEFAULT_MODELS: Record<AiProviderId, string> = {
   xai: "grok-4.7",
   openai: "gpt-4.1-mini",
-  gemini: "gemini-2.0-flash",
+  gemini: "gemini-3.5-flash-lite",
   anthropic: "claude-sonnet-4-5",
   custom: "llama3.2",
 };
@@ -13,10 +13,20 @@ export const DEFAULT_MODELS: Record<AiProviderId, string> = {
 export const BUILTIN_PROVIDER_MODELS: Record<AiProviderId, string[]> = {
   xai: ["grok-4.7", "grok-4.6", "grok-4.3", "grok-4", "grok-3-mini", "latest"],
   openai: ["gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini", "o4-mini"],
-  gemini: ["gemini-2.0-flash", "gemini-2.5-pro", "gemini-1.5-flash", "gemini-1.5-pro"],
+  gemini: ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"],
   anthropic: ["claude-sonnet-4-5", "claude-opus-4-5", "claude-haiku-4-5", "claude-3-5-haiku-latest"],
   custom: ["llama3.2", "qwen2.5", "mistral", "phi4"],
 };
+
+export function migrateGeminiModel(model: string): string {
+  const value = model.trim();
+  if (!value) return DEFAULT_MODELS.gemini;
+  const lower = value.toLowerCase();
+  if (lower === "gemini-2.0-flash" || lower.startsWith("gemini-1.5-")) {
+    return DEFAULT_MODELS.gemini;
+  }
+  return value;
+}
 
 export function defaultProviders(): ProvidersState {
   return {

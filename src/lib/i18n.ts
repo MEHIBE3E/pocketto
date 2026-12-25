@@ -307,6 +307,7 @@ export type Dict = {
     };
     providersTitle: string;
     providersHint: string;
+    geminiTierHint: string;
     providerXai: string;
     providerOpenAI: string;
     providerGemini: string;
@@ -687,7 +688,7 @@ const en: Dict = {
     clearConfirm: "Delete reminders, notes, chats, and apps on this device?",
     cleared: "Local data cleared.",
     notifications: "Notifications",
-    notificationsHint: "Timed reminders can ping while Pocketto is open in this browser.",
+    notificationsHint: "Timed reminders can ping while Pocketto is open. On Android they also use system alarms after the app is closed, with an inexact fallback if exact alarms are denied.",
     notificationsOn: "On",
     notificationsOff: "Off",
     notificationsEnable: "Allow notifications",
@@ -727,6 +728,8 @@ const en: Dict = {
     },
     providersTitle: "AI providers",
     providersHint: "Keys stay on this device. Pick a provider per chat or bot, or set a default here.",
+    geminiTierHint:
+      "Gemini Free tier may use prompts to improve Google products, and some Gemini models are limited or unavailable in the EU/EEA. A paid Gemini API key follows paid-tier data terms. Pocketto sends pocket content to Gemini only after you start a chat that uses this key.",
     providerXai: "xAI",
     providerOpenAI: "OpenAI",
     providerGemini: "Gemini",
@@ -1151,7 +1154,7 @@ const cs: Dict = {
     clearConfirm: "Smazat připomínky, poznámky, rozhovory a aplikace na tomto zařízení?",
     cleared: "Místní data jsou smazaná.",
     notifications: "Oznámení",
-    notificationsHint: "Připomínky s časem můžou pípnout, dokud je Pocketto v tomto prohlížeči otevřená.",
+    notificationsHint: "Připomínky s časem můžou pípnout, dokud je Pocketto otevřená. Na Androidu jdou i přes systémové budíky po zavření aplikace; když přesné budíky zamítneš, použije se nepřesný fallback.",
     notificationsOn: "Zapnuto",
     notificationsOff: "Vypnuto",
     notificationsEnable: "Povolit oznámení",
@@ -1191,6 +1194,8 @@ const cs: Dict = {
     },
     providersTitle: "AI poskytovatelé",
     providersHint: "Klíče zůstávají na tomto zařízení. Poskytovatele zvolíš u chatu nebo bota, nebo výchozí tady.",
+    geminiTierHint:
+      "Bezplatná úroveň Gemini může používat výzvy ke zlepšování služeb Google a některé modely Gemini jsou v EU/EHP omezené nebo nedostupné. Placený Gemini API klíč se řídí podmínkami placené úrovně. Pocketto pošle obsah kapsy do Gemini jen poté, co sám spustíš chat s tímto klíčem.",
     providerXai: "xAI",
     providerOpenAI: "OpenAI",
     providerGemini: "Gemini",

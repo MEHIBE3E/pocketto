@@ -48,6 +48,16 @@ export type Reminder = {
   notifyId?: number | null;
 };
 
+export type NativeReminderSnapshot = {
+  id: string;
+  notifyId: number;
+  title: string;
+  atEpochMs: number;
+  repeat: ReminderRepeat;
+  whenLabel: string;
+  done: boolean;
+};
+
 export type Note = {
   id: string;
   title: string;

@@ -16,4 +16,8 @@
     <string name="widget_description">Quick actions for new chat and voice</string>
     <string name="widget_new_chat">New chat</string>
     <string name="widget_voice">Voice</string>
+
+    <!-- Reminder notifications -->
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_desc">Timed Pocketto reminders</string>
 </resources>

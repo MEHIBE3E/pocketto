@@ -1,8 +1,23 @@
 # Pocketto Android release (Play Console)
 
 Package id: `app.pocketto`  
-Version: `1.0.0` (versionCode `2`)  
-Form: Capacitor app with **local web assets** (no remote `server.url`). Offline pocket features work without a network. Optional longer chat uses an xAI API key the user pastes in Settings (stored on-device; CORS allows direct `api.x.ai` calls).
+Version: `1.3.0` (versionCode `5`)  
+Form: Capacitor app with **local web assets** (no remote `server.url`). Offline pocket features work without a network. Optional longer chat uses an API key the user pastes in Settings (stored on-device; requests go directly to the chosen provider). Pocket data is sent to a model only after the user starts a chat.
+
+## Permissions
+
+Declared in `AndroidManifest.xml`:
+
+- `INTERNET` — optional model replies
+- `CAMERA` / `RECORD_AUDIO` — optional photo and voice
+- `POST_NOTIFICATIONS` — optional timed reminders
+- `SCHEDULE_EXACT_ALARM` — exact reminder alarms when the user allows Alarms & reminders
+- `RECEIVE_BOOT_COMPLETED` — restore reminder alarms after reboot
+- media/storage reads used by attachments
+
+`USE_EXACT_ALARM` is **not** declared. If exact-alarm access is denied on Android 12+, Pocketto schedules the same reminder with an inexact `AlarmManager` fallback.
+
+Reminder alarms are stored in on-device `SharedPreferences`, shown by `ReminderAlarmReceiver` even when the app is closed, advanced natively for daily / weekly / weekday repeats, and restored by `BootReceiver` after `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, or an exact-alarm permission change.
 
 ## Build
 
@@ -10,19 +25,20 @@ Form: Capacitor app with **local web assets** (no remote `server.url`). Offline 
 export ANDROID_HOME="$HOME/android-sdk"
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 # Permanent upload keystore lives outside git:
-export POCKETTO_KEYSTORE_DIR=/cursor/stores/bc-a86b3f22-6967-4ff1-bac4-62fef56cb215/media/android/play-upload
+export POCKETTO_KEYSTORE_DIR=/path/to/play-upload
 bash scripts/build-android-aab.sh
 ```
 
-Output: `artifacts/pocketto-1.0.0.aab`
+Without a keystore the script writes an unsigned bundle.
 
-## Store assets
+Output: `artifacts/pocketto-1.3.0.aab` or `artifacts/pocketto-1.3.0-unsigned.aab`
 
-Agent Store folder:
+Debug APK:
 
-`/cursor/stores/bc-a86b3f22-6967-4ff1-bac4-62fef56cb215/media/android/store-listing/`
-
-Contains icon-512, feature graphic, phone screenshots, and EN/CS listing text.
+```bash
+npm run android:sync
+cd android && ./gradlew :app:assembleDebug --no-daemon
+```
 
 ## Upload
 

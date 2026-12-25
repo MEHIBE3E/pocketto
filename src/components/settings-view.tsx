@@ -4,6 +4,7 @@ import { buildBackup, downloadBackup, parseBackup } from "@/lib/backup";
 import { presentBot } from "@/lib/bots";
 import { LOCALES, LOCALE_META } from "@/lib/i18n";
 import { listTtsVoices, ttsSupported } from "@/lib/voice";
+import { ensureNotificationPermission, requestExactAlarmPermissionIfNeeded } from "@/lib/notifications";
 import { usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
 import { cn } from "@/lib/cn";
@@ -106,13 +107,12 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
   ];
 
   async function enableNotifications() {
-    if (typeof Notification === "undefined") {
-      setPerm("off");
-      return;
+    const result = await ensureNotificationPermission();
+    setPerm(result === "granted" ? "granted" : result === "denied" ? "denied" : "default");
+    if (result === "granted") {
+      setAuto("notify", true);
+      void requestExactAlarmPermissionIfNeeded();
     }
-    const result = await Notification.requestPermission();
-    setPerm(result);
-    if (result === "granted") setAuto("notify", true);
   }
 
   async function exportNow(share = false) {
@@ -376,6 +376,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
           <section className="flex flex-col gap-3">
             <h2 className="text-sm text-muted">{m.settings.providersTitle}</h2>
             <p className="text-sm text-faint">{m.settings.providersHint}</p>
+            <p className="text-sm text-faint">{m.settings.geminiTierHint}</p>
             <div className="flex flex-col gap-2" role="radiogroup" aria-label={m.settings.providersTitle}>
               {PROVIDER_IDS.map((id) => {
                 const selected = activeProvider === id;

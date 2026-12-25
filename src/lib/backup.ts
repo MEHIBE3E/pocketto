@@ -1,6 +1,6 @@
 import { isLocale, type Locale } from "@/lib/i18n";
 import { DEFAULT_XAI_MODEL } from "@/lib/models";
-import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
+import { DEFAULT_MODELS, defaultProviders, migrateGeminiModel, PROVIDER_IDS } from "@/lib/providers";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
 import type {
   AccentId,
@@ -103,8 +103,9 @@ export function parseProviders(value: unknown, xaiApiKey = "", xaiModel = ""): P
   const next: ProvidersState = { ...base };
   for (const id of PROVIDER_IDS) {
     const row = asRecord(incoming[id]);
-    const model =
+    const rawModel =
       typeof row.model === "string" && row.model.trim() ? row.model.trim().slice(0, 80) : DEFAULT_MODELS[id];
+    const model = id === "gemini" ? migrateGeminiModel(rawModel) : rawModel;
     const config: ProviderConfig = {
       id,
       apiKey: typeof row.apiKey === "string" ? row.apiKey.slice(0, 400) : "",

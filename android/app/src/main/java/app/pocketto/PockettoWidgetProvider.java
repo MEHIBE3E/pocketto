@@ -20,6 +20,14 @@ public class PockettoWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    static void refreshAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new android.content.ComponentName(context, PockettoWidgetProvider.class));
+        for (int appWidgetId : ids) {
+            updateAppWidget(context, manager, appWidgetId);
+        }
+    }
+
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.pocketto_widget);
 

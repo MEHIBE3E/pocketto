@@ -7,7 +7,14 @@ import { DEFAULT_XAI_MODEL } from "@/lib/models";
 import { SAMPLE_APPS } from "@/lib/sample-apps";
 import type { PocketBackupData } from "@/lib/backup";
 import { parseProviders, stripBackupKeys } from "@/lib/backup";
-import { cancelReminderNotification, scheduleReminderNotification } from "@/lib/notifications";
+import {
+  cancelReminderNotification,
+  reconcileRemindersFromNative,
+  scheduleReminderNotification,
+  syncNativeReminders,
+} from "@/lib/notifications";
+import { reminderNotifyId } from "@/lib/native-reminders";
+import { isAndroidNative } from "@/lib/pocketto-native";
 import { DEFAULT_MODELS, defaultProviders, PROVIDER_IDS } from "@/lib/providers";
 import { nextReminderAt } from "@/lib/reminders";
 import { DEFAULT_VOICE_PREFS } from "@/lib/voice";
@@ -207,7 +214,29 @@ function reminderFromState(id: string): Reminder | undefined {
   return usePocket.getState().reminders.find((item) => item.id === id);
 }
 
+function withNotifyIds(reminders: Reminder[]): Reminder[] {
+  let changed = false;
+  const next = reminders.map((item) => {
+    const notifyId = reminderNotifyId(item);
+    if (item.notifyId === notifyId) return item;
+    changed = true;
+    return { ...item, notifyId };
+  });
+  return changed ? next : reminders;
+}
+
+function syncAndroidReminders() {
+  const state = usePocket.getState();
+  const reminders = withNotifyIds(state.reminders);
+  if (reminders !== state.reminders) usePocket.setState({ reminders });
+  void syncNativeReminders(reminders, state.auto.notify);
+}
+
 function syncReminderNotification(reminder: Reminder | undefined) {
+  if (isAndroidNative()) {
+    syncAndroidReminders();
+    return;
+  }
   if (!reminder) return;
   const state = usePocket.getState();
   void (async () => {
@@ -426,6 +455,7 @@ export const usePocket = create<PocketState>()(
         const existing = reminderFromState(id);
         if (existing) void cancelReminderNotification(existing.notifyId);
         set((state) => ({ reminders: state.reminders.filter((item) => item.id !== id) }));
+        if (isAndroidNative()) syncAndroidReminders();
       },
       rescheduleReminder: (id, at, when) => {
         set((state) => ({
@@ -488,6 +518,10 @@ export const usePocket = create<PocketState>()(
       setAuto: (key, value) => {
         set((state) => ({ auto: { ...state.auto, [key]: value } }));
         if (key !== "notify") return;
+        if (isAndroidNative()) {
+          syncAndroidReminders();
+          return;
+        }
         const reminders = get().reminders;
         if (value) {
           for (const reminder of reminders) syncReminderNotification(reminder);
@@ -574,7 +608,7 @@ export const usePocket = create<PocketState>()(
           const missing = SAMPLE_APPS.filter((app) => !ids.has(app.id));
           return { apps: [...state.apps, ...missing] };
         }),
-      resetLocal: () =>
+      resetLocal: () => {
         set((state) => ({
           ...fresh(),
           locale: state.locale,
@@ -582,7 +616,9 @@ export const usePocket = create<PocketState>()(
           accent: state.accent,
           notice: null,
           returnTo: null,
-        })),
+        }));
+        if (isAndroidNative()) syncAndroidReminders();
+      },
       exportBackup: () => {
         const state = get();
         const data: PocketBackupData = {
@@ -637,7 +673,9 @@ export const usePocket = create<PocketState>()(
           returnTo: null,
         }));
         const next = get();
-        if (next.auto.notify) {
+        if (isAndroidNative()) {
+          syncAndroidReminders();
+        } else if (next.auto.notify) {
           for (const reminder of next.reminders) syncReminderNotification(reminder);
         }
       },
@@ -704,6 +742,7 @@ export const usePocket = create<PocketState>()(
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
             ...item,
             repeat: item.repeat ?? "none",
+            notifyId: item.notifyId && item.notifyId > 0 ? item.notifyId : reminderNotifyId(item),
           })),
           chats: (saved.chats ?? current.chats).map((chat) => ({
             ...chat,
@@ -741,7 +780,19 @@ export function stopTurn() {
 }
 
 export function resyncReminderNotifications() {
+  if (isAndroidNative()) {
+    syncAndroidReminders();
+    return;
+  }
   for (const reminder of usePocket.getState().reminders) {
     syncReminderNotification(reminder);
   }
+}
+
+export async function hydrateNativeReminders() {
+  if (!isAndroidNative()) return;
+  const current = usePocket.getState().reminders;
+  const reconciled = await reconcileRemindersFromNative(current);
+  if (reconciled !== current) usePocket.setState({ reminders: reconciled });
+  syncAndroidReminders();
 }
