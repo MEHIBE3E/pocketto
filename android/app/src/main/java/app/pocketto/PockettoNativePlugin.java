@@ -31,7 +31,6 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.util.ArrayList;
 
 /**
@@ -167,7 +166,7 @@ public class PockettoNativePlugin extends Plugin {
         }
         File source = new File(cachePath);
         File inbox = new File(getContext().getCacheDir(), "share-inbox");
-        if (!isInsideDir(source, inbox)) {
+        if (!AttachmentPaths.isInsideDir(source, inbox)) {
             call.reject("Attachment path is outside the share inbox", "COPY_FAILED");
             return;
         }
@@ -187,7 +186,7 @@ public class PockettoNativePlugin extends Plugin {
             return;
         }
         File dest = new File(dir, id + "-" + ShareInbox.safeName(name));
-        if (!isInsideDir(dest, dir)) {
+        if (!AttachmentPaths.isInsideDir(dest, dir)) {
             call.reject("Attachment path is outside the attachments folder", "COPY_FAILED");
             return;
         }
@@ -209,7 +208,7 @@ public class PockettoNativePlugin extends Plugin {
         String uri = call.getString("uri", "");
         File file = fileFromUri(uri);
         File dir = new File(getContext().getFilesDir(), "attachments");
-        if (file != null && !isInsideDir(file, dir)) {
+        if (file != null && !AttachmentPaths.isInsideDir(file, dir)) {
             call.reject("Attachment path is outside the attachments folder", "COPY_FAILED");
             return;
         }
@@ -226,7 +225,7 @@ public class PockettoNativePlugin extends Plugin {
         String mime = call.getString("mime", "*/*");
         File file = fileFromUri(uri);
         File dir = new File(getContext().getFilesDir(), "attachments");
-        if (file == null || !isInsideDir(file, dir)) {
+        if (file == null || !AttachmentPaths.isInsideDir(file, dir)) {
             call.reject("Attachment path is outside the attachments folder", "COPY_FAILED");
             return;
         }
@@ -421,17 +420,6 @@ public class PockettoNativePlugin extends Plugin {
             while ((read = in.read(buffer)) != -1) {
                 out.write(buffer, 0, read);
             }
-        }
-    }
-
-    private static boolean isInsideDir(File file, File allowedDir) {
-        if (file == null || allowedDir == null) return false;
-        try {
-            String filePath = file.getCanonicalPath();
-            String dirPath = allowedDir.getCanonicalPath() + File.separator;
-            return filePath.startsWith(dirPath);
-        } catch (IOException ex) {
-            return false;
         }
     }
 

@@ -61,12 +61,13 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp">
 
-            <View
+            <ImageView
                 android:id="@+id/widget_dot_1"
                 android:layout_width="6dp"
                 android:layout_height="6dp"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/widget_dot" />
+                android:background="@drawable/widget_dot"
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/widget_title_1"
@@ -97,12 +98,13 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp">
 
-            <View
+            <ImageView
                 android:id="@+id/widget_dot_2"
                 android:layout_width="6dp"
                 android:layout_height="6dp"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/widget_dot" />
+                android:background="@drawable/widget_dot"
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/widget_title_2"
@@ -133,12 +135,13 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp">
 
-            <View
+            <ImageView
                 android:id="@+id/widget_dot_3"
                 android:layout_width="6dp"
                 android:layout_height="6dp"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/widget_dot" />
+                android:background="@drawable/widget_dot"
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/widget_title_3"

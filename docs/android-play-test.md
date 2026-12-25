@@ -13,11 +13,11 @@ Declared in `AndroidManifest.xml`:
 - `POST_NOTIFICATIONS` — optional timed reminders
 - `SCHEDULE_EXACT_ALARM` — exact reminder alarms when the user allows Alarms & reminders
 - `RECEIVE_BOOT_COMPLETED` — restore reminder alarms after reboot
-- media/storage reads used by attachments
+- gallery photos use the system Photo Picker and do not request `READ_MEDIA_IMAGES`
 
 `USE_EXACT_ALARM` is **not** declared. If exact-alarm access is denied on Android 12+, Pocketto schedules the same reminder with an inexact `AlarmManager` fallback.
 
-Reminder alarms are stored in on-device `SharedPreferences`, shown by `ReminderAlarmReceiver` even when the app is closed, advanced natively for daily / weekly / weekday repeats, and restored by `BootReceiver` after `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, or an exact-alarm permission change.
+Reminder alarms are stored in on-device `SharedPreferences`, shown by `ReminderAlarmReceiver` even when the app is closed, advanced natively for daily / weekly / weekday repeats, and restored by `BootReceiver` after `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED`, or an exact-alarm permission change. Android backup is disabled (`allowBackup="false"`).
 
 ## Build
 

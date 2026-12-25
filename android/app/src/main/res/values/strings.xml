@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">Pocketto</string>
     <string name="title_activity_main">Pocketto</string>
-    <string name="package_name">app.pocketto</string>
-    <string name="custom_url_scheme">app.pocketto</string>
+    <string name="package_name" translatable="false">app.pocketto</string>
+    <string name="custom_url_scheme" translatable="false">app.pocketto</string>
 
     <!-- App shortcuts -->
     <string name="shortcut_new_chat_short">New chat</string>
