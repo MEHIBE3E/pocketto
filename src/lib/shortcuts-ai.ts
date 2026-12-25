@@ -13,7 +13,7 @@ Maximum 8 actions. No conditions, loops, or variables.
 Refuse and return {"unsupported":true,"reason":"..."} for SMS, calls, Wi-Fi, Bluetooth, location, other apps, webhooks, or generated code.
 Never invent unsupported actions.`;
 
-export async function draftShortcutFromSentence(sentence: string): Promise<ShortcutDraft> {
+export async function draftShortcutFromSentence(sentence: string, signal?: AbortSignal): Promise<ShortcutDraft> {
   const state = usePocket.getState();
   if (!hasAnyProviderKey(state.providers)) {
     return {
@@ -21,14 +21,18 @@ export async function draftShortcutFromSentence(sentence: string): Promise<Short
       reason: state.locale === "cs" ? "Pro AI zkratky je potřeba uložený API klíč." : "AI shortcuts need a saved API key.",
     };
   }
-  const result = await runAgentTurn({
-    persona: { kind: "kapsa", name: "Pocketto", role: "assistant", brief: SYSTEM, roster: [] },
-    history: [{ role: "user", content: sentence.trim() }],
-    context: SYSTEM,
-    tools: [],
-    toolRound: null,
-    locale: state.locale,
-  });
+  const result = await runAgentTurn(
+    {
+      persona: { kind: "kapsa", name: "Pocketto", role: "assistant", brief: SYSTEM, roster: [] },
+      history: [{ role: "user", content: sentence.trim() }],
+      context: SYSTEM,
+      tools: [],
+      toolRound: null,
+      locale: state.locale,
+    },
+    { signal },
+  );
+  if (signal?.aborted) return { ok: false, reason: "cancelled" };
   if (!result.ok) return { ok: false, reason: result.error };
   const raw = result.text.trim();
   try {

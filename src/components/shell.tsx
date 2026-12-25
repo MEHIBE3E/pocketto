@@ -8,6 +8,7 @@ import { Onboarding } from "@/components/onboarding";
 import { PocketView } from "@/components/pocket-view";
 import { RemindersView } from "@/components/reminders-view";
 import { SettingsView } from "@/components/settings-view";
+import { OpenUrlDialog } from "@/components/open-url-dialog";
 import { ShareIntake } from "@/components/share-intake";
 import { VoiceView } from "@/components/voice-view";
 import { cn } from "@/lib/cn";
@@ -197,6 +198,7 @@ function Phone({
           })}
         </nav>
         <ShareIntake />
+        <OpenUrlDialog />
         {!onboardingDone ? <Onboarding /> : null}
       </div>
     </DeviceFrame>

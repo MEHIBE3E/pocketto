@@ -9,6 +9,7 @@ import { dict, fill, LOCALE_META } from "@/lib/i18n";
 import { isAndroidNative } from "@/lib/pocketto-native";
 import { nextReminderAt, notifyKey } from "@/lib/reminders";
 import { consumeNativeShares } from "@/lib/share-intake";
+import { requestOpenUrlConfirm } from "@/lib/open-url-confirm";
 import { runShortcut } from "@/lib/shortcuts";
 import { hydrateNativeReminders, usePocket } from "@/lib/store";
 import { sampleName } from "@/lib/sample-apps";
@@ -155,7 +156,7 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
     const shortcut = store.shortcuts.find((item) => item.id === shortcutId && item.enabled);
     store.setView("pocket");
     store.setPocketTab("siri");
-    if (shortcut) await runShortcut(shortcut);
+    if (shortcut) await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
     else store.setNotice(store.locale === "cs" ? "Zkratka není dostupná." : "That shortcut is not available.");
     return true;
   }
@@ -190,7 +191,7 @@ export async function consumeAppUrl(raw: string): Promise<boolean> {
     const shareShortcuts = store.shortcuts.filter((item) => item.enabled && item.trigger.kind === "share_text");
     if (shareShortcuts.length) {
       for (const shortcut of shareShortcuts) {
-        await runShortcut(shortcut, { sharedText: text });
+        await runShortcut(shortcut, { sharedText: text, confirmOpenUrl: requestOpenUrlConfirm });
       }
       store.setView("pocket");
       store.setPocketTab("notes");
@@ -294,7 +295,7 @@ async function runMorningOpenShortcuts() {
   for (const shortcut of store.shortcuts) {
     if (!shortcut.enabled || shortcut.trigger.kind !== "morning_open") continue;
     if (shortcut.lastRunAt && new Date(shortcut.lastRunAt).toLocaleDateString("en-CA") === today) continue;
-    await runShortcut(shortcut);
+    await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
   }
 }
 
@@ -322,7 +323,7 @@ async function runDueScheduledShortcuts() {
     const at = Date.parse(shortcut.trigger.at);
     if (!Number.isFinite(at) || at > now) continue;
     if (shortcut.lastRunAt && shortcut.lastRunAt >= at) continue;
-    await runShortcut(shortcut);
+    await runShortcut(shortcut, { confirmOpenUrl: requestOpenUrlConfirm });
     const next = nextReminderAt(shortcut.trigger.at, shortcut.trigger.repeat);
     if (next) {
       usePocket.getState().updateShortcut(shortcut.id, {

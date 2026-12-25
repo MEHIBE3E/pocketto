@@ -50,6 +50,20 @@ PLAY_SERVICE_ACCOUNT_JSON=/path/key.json npm run android:upload:internal
 
 Or upload the AAB manually to Internal testing.
 
+## Physical Android checklist (1.3.0)
+
+- [ ] Repeating reminder fires with the app closed, then again after reboot (`BootReceiver`).
+- [ ] Exact alarm denied: reminder still arrives via the inexact fallback. `USE_EXACT_ALARM` is absent.
+- [ ] Czech voice input works; missing mic permission shows **Otevřít nastavení**; missing speech service shows **Přejít do chatu**.
+- [ ] Share an image and a PDF/file into Pocketto; save to a note; large files over 10 MB are refused.
+- [ ] Home-screen widget 4×2 shows up to 3 upcoming reminders, empty state, **Nový chat** and **Hlas**, light and dark.
+- [ ] Gemini default is `gemini-3.5-flash-lite`; saved `gemini-2.0-flash` / `gemini-1.5-*` migrate; Free vs Paid notice is visible.
+- [ ] Shortcuts: template preview does not save until **Uložit zkratku**; 8-step limit; AI sentence only with a key.
+- [ ] AI request for SMS or Wi-Fi is rejected and cannot be saved.
+- [ ] **Připnout na plochu** appears only on Android and calls `pinShortcut`.
+- [ ] `open_url` shows the full `https://` URL and opens only after **Otevřít odkaz**.
+- [ ] `pocketto://shortcut/<id>`, morning open, and shared text can run a shortcut; run history shows OK / Error above `siriLog`.
+
 ## Privacy
 
 `public/privacy.html` ships inside the app. Play Console still asks for a **public HTTPS** privacy-policy URL on the store listing — host that file somewhere public when creating the listing.

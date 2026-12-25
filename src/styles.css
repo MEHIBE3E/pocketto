@@ -198,6 +198,16 @@ html[data-theme="light"] .shell-bg {
   }
 }
 
+.shortcut-trigger-manual { background: var(--color-raised); color: var(--color-ink); }
+.shortcut-trigger-schedule { background: rgb(47 158 216 / 0.18); color: #7ed0ff; }
+.shortcut-trigger-share { background: rgb(139 108 240 / 0.18); color: #cbb8ff; }
+.shortcut-trigger-morning { background: rgb(255 210 63 / 0.15); color: #ffd23f; }
+html[data-theme="light"] .shortcut-trigger-schedule { background: rgb(47 158 216 / 0.12); color: #166c9c; }
+html[data-theme="light"] .shortcut-trigger-share { background: rgb(139 108 240 / 0.12); color: #5b3fd1; }
+html[data-theme="light"] .shortcut-trigger-morning { background: rgb(217 155 0 / 0.14); color: #8a6200; }
+.shortcut-status-ok { color: #3d9a6a; }
+html[data-theme="light"] .shortcut-status-ok { color: #2f7a52; }
+
 .brief-ai {
   border-left: 3px solid var(--color-sun);
 }

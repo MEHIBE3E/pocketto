@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import * as Switch from "@radix-ui/react-switch";
 import { OsContext } from "@/components/frame";
+import { ShortcutsPanel } from "@/components/shortcuts-panel";
 import { Button, TextInput } from "@/components/ui";
 import { buildCalendar, downloadCalendar } from "@/lib/commands";
 import { runPhrase } from "@/lib/launch";
@@ -75,6 +76,7 @@ export function SiriPanel() {
       <p className="text-sm text-muted">
         {ios ? m.siri.iosLead : m.siri.otherLead}
       </p>
+      <ShortcutsPanel />
       <form
         className="flex min-w-0 flex-col gap-3"
         onSubmit={(event) => {

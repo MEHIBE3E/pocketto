@@ -351,14 +351,22 @@ export async function runShortcut(shortcut: Shortcut, opts: RunShortcutOptions =
     steps[i] = { ...steps[i]!, status: "running" };
     try {
       if (action.kind === "open_url") {
-        if (opts.dryRun) {
-          steps[i] = { ...steps[i]!, status: "waiting", detail: action.url };
-          continue;
+        if (!opts.confirmOpenUrl) {
+          if (opts.dryRun) {
+            steps[i] = { ...steps[i]!, status: "waiting", detail: action.url };
+            continue;
+          }
+          return fail(i, "open_url needs confirmation.");
         }
-        if (!opts.confirmOpenUrl) return fail(i, "open_url needs confirmation.");
         const allowed = await opts.confirmOpenUrl(action.url, action.label);
-        if (!allowed) return fail(i, "open_url was not confirmed.");
-        runtime.openUrl(action.url);
+        if (!allowed) {
+          if (opts.dryRun) {
+            steps[i] = { ...steps[i]!, status: "waiting", detail: action.url };
+            continue;
+          }
+          return fail(i, "open_url was not confirmed.");
+        }
+        if (!opts.dryRun) runtime.openUrl(action.url);
         steps[i] = { ...steps[i]!, status: "ok", detail: action.url };
         continue;
       }

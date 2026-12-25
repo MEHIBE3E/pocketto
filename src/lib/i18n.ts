@@ -289,6 +289,76 @@ export type Dict = {
     calendarIos: string;
     calendarFile: string;
   };
+  shortcuts: {
+    section: string;
+    title: string;
+    sentenceLabel: string;
+    sentencePlaceholder: string;
+    dictate: string;
+    propose: string;
+    proposeHint: string;
+    manualEntry: string;
+    useTemplate: string;
+    templateMorningStart: string;
+    templateMorningStartBody: string;
+    templateShareNote: string;
+    templateShareNoteBody: string;
+    templateTomorrow: string;
+    templateTomorrowBody: string;
+    templateEvening: string;
+    templateEveningBody: string;
+    templateFind: string;
+    templateFindBody: string;
+    triggerManual: string;
+    triggerSchedule: string;
+    triggerShare: string;
+    triggerMorning: string;
+    run: string;
+    pin: string;
+    edit: string;
+    delete: string;
+    enabled: string;
+    disabled: string;
+    history: string;
+    historyEmpty: string;
+    statusOk: string;
+    statusError: string;
+    statusRunning: string;
+    statusPending: string;
+    emptyTitle: string;
+    emptyBody: string;
+    generating: string;
+    cancel: string;
+    aiErrorTitle: string;
+    aiErrorBody: string;
+    retry: string;
+    buildManually: string;
+    previewTitle: string;
+    name: string;
+    trigger: string;
+    steps: string;
+    stepCount: string;
+    addStep: string;
+    stepLimit: string;
+    editStep: string;
+    deleteStep: string;
+    try: string;
+    save: string;
+    saveHint: string;
+    rejectedTitle: string;
+    rejectedBody: string;
+    tryDifferently: string;
+    pickTemplate: string;
+    linkTitle: string;
+    linkBody: string;
+    linkOpen: string;
+    linkCancel: string;
+    linkHttpsOnly: string;
+    close: string;
+    scheduleTime: string;
+    pinUnsupported: string;
+    deleteConfirm: string;
+  };
   settings: {
     title: string;
     back: string;
@@ -755,6 +825,76 @@ const en: Dict = {
     calendarEmpty: "Nothing to put on the calendar yet. Add a time first.",
     calendarIos: "Open the file and tap Add All. Siri then knows the times from Calendar.",
     calendarFile: "pocketto.ics has been downloaded.",
+  },
+  shortcuts: {
+    section: "Shortcuts & Auto",
+    title: "Shortcuts",
+    sentenceLabel: "Create a shortcut in one sentence",
+    sentencePlaceholder: "e.g. every morning, show what I have today",
+    dictate: "Dictate shortcut",
+    propose: "Suggest shortcut",
+    proposeHint: "You’ll see a preview first. It saves only after you confirm.",
+    manualEntry: "Build from a template / manually",
+    useTemplate: "Use",
+    templateMorningStart: "Morning start",
+    templateMorningStartBody: "Overdue items, today’s reminders, and today’s events.",
+    templateShareNote: "Note from share",
+    templateShareNoteBody: "Saves shared text as a new note.",
+    templateTomorrow: "Reminder for tomorrow",
+    templateTomorrowBody: "Creates a reminder for tomorrow at 9:00.",
+    templateEvening: "Evening wrap-up",
+    templateEveningBody: "At 20:00, shows unfinished reminders and today’s notes.",
+    templateFind: "Find in Pocket",
+    templateFindBody: "Searches Pocket, ignoring accents.",
+    triggerManual: "Manual",
+    triggerSchedule: "Schedule",
+    triggerShare: "Share",
+    triggerMorning: "Morning",
+    run: "Run",
+    pin: "Pin to home screen",
+    edit: "Edit",
+    delete: "Delete",
+    enabled: "On",
+    disabled: "Off",
+    history: "Run history",
+    historyEmpty: "No shortcut runs yet.",
+    statusOk: "OK",
+    statusError: "Error",
+    statusRunning: "Running",
+    statusPending: "Waiting",
+    emptyTitle: "You don’t have any shortcuts yet",
+    emptyBody: "Build one from a template or manually. It saves only after the preview.",
+    generating: "Suggesting steps…",
+    cancel: "Cancel",
+    aiErrorTitle: "Couldn’t create the shortcut suggestion",
+    aiErrorBody: "Check the connection or API key. Templates and manual building still work.",
+    retry: "Try again",
+    buildManually: "Build manually",
+    previewTitle: "Shortcut preview",
+    name: "Shortcut name",
+    trigger: "Trigger",
+    steps: "Steps",
+    stepCount: "{n} / 8 steps",
+    addStep: "Add step",
+    stepLimit: "A shortcut can have at most 8 steps.",
+    editStep: "Edit step",
+    deleteStep: "Delete step",
+    try: "Try it",
+    save: "Save shortcut",
+    saveHint: "It saves only when you tap Save shortcut.",
+    rejectedTitle: "Pocketto won’t run this action",
+    rejectedBody: "Pocketto only runs safe actions inside Pocket — reminders, notes, calendar, and search. It can’t send SMS, switch Wi-Fi, or open another app.",
+    tryDifferently: "Try differently",
+    pickTemplate: "Choose a template",
+    linkTitle: "Open link?",
+    linkBody: "Pocketto opens the link only after you confirm.",
+    linkOpen: "Open link",
+    linkCancel: "Cancel",
+    linkHttpsOnly: "Pocketto only opens https links.",
+    close: "Close",
+    scheduleTime: "Time",
+    pinUnsupported: "This launcher can’t pin a home-screen shortcut.",
+    deleteConfirm: "Delete this shortcut?",
   },
   settings: {
     title: "Settings",
@@ -1267,6 +1407,76 @@ const cs: Dict = {
     calendarEmpty: "Není co vložit do Kalendáře. Nejdřív přidej termín.",
     calendarIos: "Otevři soubor a dej Přidat vše. Siri pak termíny zná z Kalendáře.",
     calendarFile: "Soubor pocketto.ics je stažený.",
+  },
+  shortcuts: {
+    section: "Zkratky a Auto",
+    title: "Zkratky",
+    sentenceLabel: "Vytvořit zkratku jednou větou",
+    sentencePlaceholder: "Např. každé ráno ukaž, co mám dnes",
+    dictate: "Nadiktovat zkratku",
+    propose: "Navrhnout zkratku",
+    proposeHint: "Návrh se jen ukáže. Uloží se až po náhledu a tvém potvrzení.",
+    manualEntry: "Složit ze šablony / ručně",
+    useTemplate: "Použít",
+    templateMorningStart: "Ranní start",
+    templateMorningStartBody: "Po termínu, dnešní připomínky a dnešní události.",
+    templateShareNote: "Poznámka ze sdílení",
+    templateShareNoteBody: "Uloží sdílený text jako novou poznámku.",
+    templateTomorrow: "Připomínka na zítřek",
+    templateTomorrowBody: "Vytvoří připomínku na zítřek v 9:00.",
+    templateEvening: "Večerní shrnutí",
+    templateEveningBody: "Ve 20:00 ukáže nesplněné připomínky a dnešní poznámky.",
+    templateFind: "Najít v kapse",
+    templateFindBody: "Vyhledá výraz v kapse bez ohledu na diakritiku.",
+    triggerManual: "Ručně",
+    triggerSchedule: "Plán",
+    triggerShare: "Sdílení",
+    triggerMorning: "Ráno",
+    run: "Spustit",
+    pin: "Připnout na plochu",
+    edit: "Upravit",
+    delete: "Smazat",
+    enabled: "Zapnuto",
+    disabled: "Vypnuto",
+    history: "Historie běhů",
+    historyEmpty: "Zatím žádný běh zkratky.",
+    statusOk: "OK",
+    statusError: "Chyba",
+    statusRunning: "Probíhá",
+    statusPending: "Čeká",
+    emptyTitle: "Zatím nemáš žádné zkratky",
+    emptyBody: "Slož ji ze šablony, nebo ručně. Uloží se až po náhledu.",
+    generating: "Navrhuji kroky…",
+    cancel: "Zrušit",
+    aiErrorTitle: "Návrh zkratky se nepodařilo vytvořit",
+    aiErrorBody: "Zkontroluj připojení nebo API klíč. Šablony a ruční skládání fungují dál.",
+    retry: "Zkusit znovu",
+    buildManually: "Složit ručně",
+    previewTitle: "Náhled zkratky",
+    name: "Název zkratky",
+    trigger: "Spouštěč",
+    steps: "Kroky",
+    stepCount: "{n} / 8 kroků",
+    addStep: "Přidat krok",
+    stepLimit: "Zkratka může mít nejvýš 8 kroků.",
+    editStep: "Upravit krok",
+    deleteStep: "Smazat krok",
+    try: "Vyzkoušet",
+    save: "Uložit zkratku",
+    saveHint: "Uloží se jen po klepnutí na Uložit zkratku.",
+    rejectedTitle: "Tuhle akci Pocketto nespustí",
+    rejectedBody: "Pocketto spouští jen bezpečné akce uvnitř kapsy — připomínky, poznámky, kalendář a hledání. Poslat SMS, přepnout Wi-Fi ani otevřít cizí aplikaci neumí.",
+    tryDifferently: "Zkusit jinak",
+    pickTemplate: "Vybrat ze šablon",
+    linkTitle: "Otevřít odkaz?",
+    linkBody: "Pocketto otevře odkaz až po tvém potvrzení.",
+    linkOpen: "Otevřít odkaz",
+    linkCancel: "Zrušit",
+    linkHttpsOnly: "Pocketto otevírá jen odkazy https.",
+    close: "Zavřít",
+    scheduleTime: "Čas",
+    pinUnsupported: "Tento launcher neumí připnout zkratku na plochu.",
+    deleteConfirm: "Smazat tuto zkratku?",
   },
   settings: {
     title: "Nastavení",
