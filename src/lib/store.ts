@@ -8,6 +8,19 @@ import { SAMPLE_APPS } from "@/lib/sample-apps";
 import type { PocketBackupData } from "@/lib/backup";
 import { parseProviders, stripBackupKeys } from "@/lib/backup";
 import {
+  applyKeysToProviders,
+  clearSecureKeys,
+  getKeyStorageMode,
+  hasAnyApiKey,
+  keysFromProviders,
+  loadSecureKeys,
+  migrateAndroidKeysFromLocalStorage,
+  saveSecureKeys,
+  setWebSessionOnly,
+  shouldStripPersistedApiKeys,
+  snapshotLegacyLocalStorageKeys,
+} from "@/lib/secure-keys";
+import {
   cancelReminderNotification,
   reconcileRemindersFromNative,
   reconcileShortcutsFromNative,
@@ -78,6 +91,7 @@ type Persisted = {
   voice: VoicePrefs;
   onboardingDone: boolean;
   backupIncludeKeys: boolean;
+  apiKeysSessionOnly: boolean;
 };
 
 type PocketState = Persisted & {
@@ -138,6 +152,7 @@ type PocketState = Persisted & {
   setProviderModel: (id: AiProviderId, model: string) => void;
   setProviderBaseUrl: (id: AiProviderId, baseUrl: string) => void;
   setBackupIncludeKeys: (backupIncludeKeys: boolean) => void;
+  setApiKeysSessionOnly: (apiKeysSessionOnly: boolean) => void;
   setVoicePrefs: (patch: Partial<VoicePrefs>) => void;
   setOnboardingDone: (onboardingDone: boolean) => void;
   saveAppData: (appId: string, key: string, value: unknown) => void;
@@ -183,6 +198,7 @@ function fresh(): Persisted {
     voice: { ...DEFAULT_VOICE_PREFS },
     onboardingDone: false,
     backupIncludeKeys: false,
+    apiKeysSessionOnly: false,
   };
 }
 
@@ -288,6 +304,25 @@ function migrateLegacyStorage() {
 }
 
 migrateLegacyStorage();
+snapshotLegacyLocalStorageKeys();
+
+let persistApiKeysStripped = false;
+
+function persistableProviders(state: Pick<Persisted, "providers" | "xaiApiKey">) {
+  if (!(persistApiKeysStripped && shouldStripPersistedApiKeys())) {
+    return { providers: state.providers, xaiApiKey: state.xaiApiKey };
+  }
+  const providers = parseProviders(state.providers);
+  for (const id of PROVIDER_IDS) {
+    providers[id] = { ...providers[id], apiKey: "" };
+  }
+  return { providers, xaiApiKey: "" };
+}
+
+function persistApiKeysFromState() {
+  const state = usePocket.getState();
+  void saveSecureKeys(keysFromProviders(state.providers, state.xaiApiKey));
+}
 
 export const usePocket = create<PocketState>()(
   persist(
@@ -642,6 +677,7 @@ export const usePocket = create<PocketState>()(
             xai: { ...state.providers.xai, apiKey: value },
           },
         }));
+        persistApiKeysFromState();
       },
       setXaiModel: (xaiModel) => {
         const value = xaiModel.trim().slice(0, 80) || DEFAULT_XAI_MODEL;
@@ -654,7 +690,7 @@ export const usePocket = create<PocketState>()(
         }));
       },
       setActiveProvider: (activeProvider) => set({ activeProvider }),
-      setProvider: (id, patch) =>
+      setProvider: (id, patch) => {
         set((state) => {
           const current = state.providers[id] ?? { id, apiKey: "", model: DEFAULT_MODELS[id] };
           const next: ProviderConfig = {
@@ -674,11 +710,20 @@ export const usePocket = create<PocketState>()(
                 }
               : {}),
           };
-        }),
+        });
+        persistApiKeysFromState();
+      },
       setProviderKey: (id, apiKey) => get().setProvider(id, { apiKey }),
       setProviderModel: (id, model) => get().setProvider(id, { model }),
       setProviderBaseUrl: (id, baseUrl) => get().setProvider(id, { baseUrl }),
       setBackupIncludeKeys: (backupIncludeKeys) => set({ backupIncludeKeys }),
+      setApiKeysSessionOnly: (apiKeysSessionOnly) => {
+        if (getKeyStorageMode() === "android-keystore") return;
+        persistApiKeysFromState();
+        setWebSessionOnly(apiKeysSessionOnly);
+        persistApiKeysStripped = apiKeysSessionOnly;
+        set({ apiKeysSessionOnly });
+      },
       setVoicePrefs: (patch) => set((state) => ({ voice: { ...state.voice, ...patch } })),
       setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
       saveAppData: (appId, key, value) =>
@@ -704,6 +749,7 @@ export const usePocket = create<PocketState>()(
           returnTo: null,
         }));
         if (isAndroidNative()) syncAndroidReminders();
+        void clearSecureKeys();
       },
       exportBackup: () => {
         const state = get();
@@ -738,7 +784,7 @@ export const usePocket = create<PocketState>()(
           onboardingDone: state.onboardingDone,
           backupIncludeKeys: state.backupIncludeKeys,
         };
-        return state.backupIncludeKeys ? data : stripBackupKeys(data);
+        return stripBackupKeys(data);
       },
       importBackup: (data) => {
         const providers = parseProviders(data.providers, data.xaiApiKey, data.xaiModel);
@@ -759,6 +805,7 @@ export const usePocket = create<PocketState>()(
           notice: null,
           returnTo: null,
         }));
+        persistApiKeysFromState();
         const next = get();
         if (isAndroidNative()) {
           syncAndroidReminders();
@@ -794,13 +841,13 @@ export const usePocket = create<PocketState>()(
         theme: state.theme,
         accent: state.accent,
         defaultBotId: state.defaultBotId,
-        xaiApiKey: state.xaiApiKey,
+        ...persistableProviders(state),
         xaiModel: state.xaiModel,
-        providers: state.providers,
         activeProvider: state.activeProvider,
         voice: state.voice,
         onboardingDone: state.onboardingDone,
         backupIncludeKeys: state.backupIncludeKeys,
+        apiKeysSessionOnly: state.apiKeysSessionOnly,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<Persisted>;
@@ -826,6 +873,7 @@ export const usePocket = create<PocketState>()(
           xaiApiKey: providers.xai.apiKey,
           xaiModel: providers.xai.model || DEFAULT_XAI_MODEL,
           backupIncludeKeys: Boolean(saved.backupIncludeKeys),
+          apiKeysSessionOnly: Boolean(saved.apiKeysSessionOnly),
           onboardingDone: Boolean(saved.onboardingDone),
           shortcuts: parseBackupShortcuts(saved.shortcuts),
           reminders: (saved.reminders ?? current.reminders).map((item) => ({
@@ -881,6 +929,35 @@ export function resyncReminderNotifications() {
   }
   for (const reminder of usePocket.getState().reminders) {
     syncReminderNotification(reminder);
+  }
+}
+
+export async function hydrateSecureApiKeys() {
+  if (typeof window === "undefined") return;
+  const mode = getKeyStorageMode();
+  if (mode === "android-keystore") {
+    const migrated = await migrateAndroidKeysFromLocalStorage();
+    const keys = hasAnyApiKey(migrated.keys) ? migrated.keys : await loadSecureKeys();
+    persistApiKeysStripped = true;
+    usePocket.setState((state) => ({
+      providers: applyKeysToProviders(state.providers, keys),
+      xaiApiKey: keys.xai,
+    }));
+    return;
+  }
+  if (mode === "web-session" || usePocket.getState().apiKeysSessionOnly) {
+    if (!usePocket.getState().apiKeysSessionOnly) {
+      usePocket.getState().setApiKeysSessionOnly(true);
+    } else {
+      setWebSessionOnly(true);
+    }
+    persistApiKeysStripped = true;
+    const keys = await loadSecureKeys();
+    usePocket.setState((state) => ({
+      providers: applyKeysToProviders(state.providers, keys),
+      xaiApiKey: keys.xai,
+      apiKeysSessionOnly: true,
+    }));
   }
 }
 

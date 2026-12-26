@@ -152,12 +152,49 @@ export function buildBackup(state: PocketBackupData): PocketBackup {
   };
 }
 
+export type BackupInspectResult =
+  | { status: "ready"; data: PocketBackupData }
+  | { status: "needs-password"; envelope: Record<string, unknown> };
+
+export function isEncryptedBackupJson(parsed: unknown): boolean {
+  const root = asRecord(parsed);
+  return root.format === "pocketto-encrypted";
+}
+
+export function serializeBackup(backup: PocketBackup): string {
+  return JSON.stringify(
+    {
+      version: backup.version,
+      exportedAt: backup.exportedAt,
+      data: stripBackupKeys(backup.data),
+    },
+    null,
+    2,
+  );
+}
+
+export function inspectBackup(raw: string): BackupInspectResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    throw new Error("invalid-json");
+  }
+  if (isEncryptedBackupJson(parsed)) {
+    return { status: "needs-password", envelope: asRecord(parsed) };
+  }
+  return { status: "ready", data: parseBackup(raw) };
+}
+
 export function parseBackup(raw: string): PocketBackupData {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch {
     throw new Error("invalid-json");
+  }
+  if (isEncryptedBackupJson(parsed)) {
+    throw new Error("encrypted-backup-needs-password");
   }
   const root = asRecord(parsed);
   const data = asRecord(root.data ?? root);
@@ -221,7 +258,7 @@ export function parseBackup(raw: string): PocketBackupData {
 }
 
 export function downloadBackup(backup: PocketBackup, filename = "pocketto-backup.json") {
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const blob = new Blob([serializeBackup(backup)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

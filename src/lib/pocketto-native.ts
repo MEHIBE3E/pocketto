@@ -25,6 +25,10 @@ export type PockettoNativePlugin = {
   deleteAttachment(options: { uri: string }): Promise<void>;
   openAttachment(options: { uri: string; mime: string }): Promise<void>;
   pinShortcut(options: { id: string; label: string }): Promise<{ supported: boolean }>;
+  isSecureKeyStoreAvailable(): Promise<{ available: boolean }>;
+  loadSecureKeys(): Promise<{ keys: Record<string, string> }>;
+  saveSecureKeys(options: { keys: Record<string, string> }): Promise<void>;
+  clearSecureKeys(): Promise<void>;
   addListener(
     eventName: "speechPartial" | "speechFinal" | "speechError",
     listenerFunc: (event: { text?: string; isFinal?: boolean; code?: string }) => void,
@@ -58,6 +62,14 @@ const webStub: PockettoNativePlugin = {
   async pinShortcut() {
     return { supported: false };
   },
+  async isSecureKeyStoreAvailable() {
+    return { available: false };
+  },
+  async loadSecureKeys() {
+    return { keys: {} };
+  },
+  async saveSecureKeys() {},
+  async clearSecureKeys() {},
   async addListener() {
     return { remove: async () => {} };
   },

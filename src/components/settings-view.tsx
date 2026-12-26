@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { buildBackup, downloadBackup, parseBackup } from "@/lib/backup";
+import { buildBackup, downloadBackup, inspectBackup, serializeBackup } from "@/lib/backup";
 import { presentBot } from "@/lib/bots";
 import { LOCALES, LOCALE_META } from "@/lib/i18n";
 import { listTtsVoices, ttsSupported } from "@/lib/voice";
@@ -120,7 +120,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
     if (share) {
       const result = await shareFile(
         "pocketto-backup.json",
-        JSON.stringify(backup, null, 2),
+        serializeBackup(backup),
         "application/json",
         "Pocketto",
       );
@@ -364,7 +364,12 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
                 if (!file) return;
                 try {
                   const text = await file.text();
-                  importBackup(parseBackup(text));
+                  const inspected = inspectBackup(text);
+                  if (inspected.status === "needs-password") {
+                    setNotice(m.settings.importFailed);
+                    return;
+                  }
+                  importBackup(inspected.data);
                   setNotice(m.settings.imported);
                 } catch {
                   setNotice(m.settings.importFailed);

@@ -448,6 +448,49 @@ public class PockettoNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void isSecureKeyStoreAvailable(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("available", SecureKeyStore.isAvailable(getContext()));
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void loadSecureKeys(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            ret.put("keys", SecureKeyStore.load(getContext()));
+        } catch (Exception ignored) {
+            try {
+                ret.put("keys", SecureKeyPayload.empty());
+            } catch (Exception alsoIgnored) {
+                ret.put("keys", new JSObject());
+            }
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void saveSecureKeys(PluginCall call) {
+        JSObject keys = call.getObject("keys", new JSObject());
+        try {
+            SecureKeyStore.save(getContext(), keys);
+            call.resolve();
+        } catch (Exception ex) {
+            call.reject("Could not save API keys", "KEYSTORE_FAILED", ex);
+        }
+    }
+
+    @PluginMethod
+    public void clearSecureKeys(PluginCall call) {
+        try {
+            SecureKeyStore.clear(getContext());
+        } catch (Exception ignored) {
+            /* already empty or inaccessible */
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
     public void pinShortcut(PluginCall call) {
         JSObject ret = new JSObject();
         String id = call.getString("id", "");

@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 import { LOCALE_META } from "@/lib/i18n";
 import { isCapacitorRuntime } from "@/lib/agent-client";
 import { consumeLaunch, watchReminders } from "@/lib/launch";
-import { hydrateNativeReminders, usePocket } from "@/lib/store";
+import { hydrateNativeReminders, hydrateSecureApiKeys, usePocket } from "@/lib/store";
 import { useI18n } from "@/lib/use-i18n";
 import type { ViewId } from "@/lib/types";
 
@@ -42,6 +42,8 @@ export function Shell() {
     let alive = true;
     void (async () => {
       await usePocket.persist.rehydrate();
+      if (!alive) return;
+      await hydrateSecureApiKeys();
       if (!alive) return;
       await hydrateNativeReminders();
       if (!alive) return;
